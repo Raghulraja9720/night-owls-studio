@@ -18,18 +18,18 @@ async function generateAssets() {
     const imagesDir = path.join(baseDir, 'images');
 
     // 1. Logo & Emblem variants
-    const logoSource = path.join(logoDir, 'night owls logo.png');
+    const logoSource = path.join(logoDir, 'syvorah-logo.png');
     if (fs.existsSync(logoSource)) {
-      console.log('  Generating Logo variants...');
+      console.log('  Generating Syvorah Logo variants...');
       const logoBuffer = fs.readFileSync(logoSource);
 
       const logoConfigs = [
-        { name: 'night-owls-logo-40.webp', width: 40, height: 40, quality: 90 },
-        { name: 'night-owls-logo-80.webp', width: 80, height: 80, quality: 90 },
-        { name: 'night-owls-logo-112.webp', width: 112, height: 112, quality: 90 },
-        { name: 'night-owls-logo-224.webp', width: 224, height: 224, quality: 90 },
-        { name: 'night-owls-logo-336.webp', width: 336, height: 336, quality: 90 },
-        { name: 'night-owls-logo.webp', width: 600, height: 600, quality: 90 }
+        { name: 'syvorah-logo-40.webp', width: 40, height: 40, quality: 90 },
+        { name: 'syvorah-logo-80.webp', width: 80, height: 80, quality: 90 },
+        { name: 'syvorah-logo-112.webp', width: 112, height: 112, quality: 90 },
+        { name: 'syvorah-logo-224.webp', width: 224, height: 224, quality: 90 },
+        { name: 'syvorah-logo-336.webp', width: 336, height: 336, quality: 90 },
+        { name: 'syvorah-logo.webp', width: 600, height: 600, quality: 90 }
       ];
 
       for (const cfg of logoConfigs) {

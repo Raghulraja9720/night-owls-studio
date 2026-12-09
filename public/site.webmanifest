@@ -1,0 +1,24 @@
+{
+  "name": "The Syvorah Ventures",
+  "short_name": "Syvorah Ventures",
+  "description": "The Syvorah Ventures helps businesses grow online with professional website development, digital marketing, lead generation, creative design and branding services.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#A3A3A3",
+  "theme_color": "#A3A3A3",
+  "icons": [
+    {
+      "src": "/assets/logo/syvorah-icon-192.png?v=20261209",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/logo/syvorah-icon-512.png?v=20261209",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

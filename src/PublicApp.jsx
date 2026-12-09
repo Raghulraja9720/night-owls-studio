@@ -184,7 +184,20 @@ export default function App() {
       <Navbar currentPage={currentPage === 'case-study' ? 'work' : currentPage} onNavigate={navigateTo} />
 
       <main className={`page-content-view page-view-${transitionState}`}>
-        <Suspense fallback={<div className="loading-fallback">Loading...</div>}>
+        <Suspense
+          fallback={
+            <div className="loading-fallback" role="status" aria-live="polite" style={{ flexDirection: 'column', gap: '0.85rem' }}>
+              <img
+                src="/assets/logo/syvorah-logo-112.webp"
+                alt="The Syvorah Ventures"
+                width="48"
+                height="48"
+                style={{ animation: 'spinSlow 2.4s linear infinite' }}
+              />
+              <span style={{ fontSize: '0.8rem', letterSpacing: '0.16em' }}>THE SYVORAH VENTURES</span>
+            </div>
+          }
+        >
           {currentPage === 'case-study' && (
             <CaseStudyPage
               onRequestProject={handleSelectService}
