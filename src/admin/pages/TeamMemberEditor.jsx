@@ -314,39 +314,16 @@ export default function TeamMemberEditor() {
                   style={{ display: 'none' }}
                 />
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1.5rem', marginTop: '0.5rem' }}>
+                <div className="admin-photo-upload-row">
                   <div
                     onPointerDown={handleFramePointerDown}
                     onPointerMove={handleFramePointerMove}
                     onPointerUp={handleFramePointerUp}
                     onPointerCancel={handleFramePointerUp}
                     title={photoPreview || formData.image_url ? 'Drag inside circle to position photo' : undefined}
-                    style={{
-                      width: '150px',
-                      height: '150px',
-                      borderRadius: '50%',
-                      padding: '4px',
-                      background: 'linear-gradient(135deg, #262626 0%, #C0C0C0 50%, #404040 100%)',
-                      boxShadow: '0 8px 20px rgba(0, 0, 0, 0.12)',
-                      flexShrink: 0,
-                      cursor: photoPreview || formData.image_url ? 'grab' : 'default',
-                      touchAction: 'none',
-                      userSelect: 'none'
-                    }}
+                    className={`admin-photo-preview-ring ${photoPreview || formData.image_url ? 'is-draggable' : ''}`}
                   >
-                    <div
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        borderRadius: '50%',
-                        overflow: 'hidden',
-                        border: '2.5px solid #FFFFFF',
-                        background: 'var(--admin-bg-secondary)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
+                    <div className="admin-photo-preview-clip">
                       {photoPreview || formData.image_url ? (
                         <img
                           src={photoPreview || parsePhotoFrame(formData.image_url).cleanUrl}
@@ -370,13 +347,12 @@ export default function TeamMemberEditor() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 'min(100%, 240px)', flex: 1 }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                  <div className="admin-photo-upload-meta">
+                    <div className="admin-photo-action-buttons">
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         className="admin-btn-primary"
-                        style={{ minHeight: '44px' }}
                       >
                         <Upload size={16} />
                         <span>{photoPreview || formData.image_url ? 'Change Photo' : 'Upload Photo'}</span>
@@ -387,7 +363,7 @@ export default function TeamMemberEditor() {
                           type="button"
                           onClick={handleRemovePhoto}
                           className="admin-btn-secondary"
-                          style={{ minHeight: '44px', color: 'var(--admin-danger)' }}
+                          style={{ color: 'var(--admin-danger)' }}
                         >
                           <Trash2 size={16} />
                           <span>Remove</span>
@@ -400,7 +376,7 @@ export default function TeamMemberEditor() {
                     </span>
 
                     {photoFile && (
-                      <span style={{ fontSize: '0.82rem', color: 'var(--admin-text-strong)', fontWeight: 500 }}>
+                      <span className="admin-photo-filename">
                         Selected: {photoFile.name}
                       </span>
                     )}
@@ -408,30 +384,18 @@ export default function TeamMemberEditor() {
                 </div>
 
                 {(photoPreview || formData.image_url) && (
-                  <div
-                    style={{
-                      marginTop: '1.5rem',
-                      padding: '1.15rem',
-                      borderRadius: '12px',
-                      background: 'var(--admin-bg-secondary)',
-                      border: '1px solid var(--admin-border)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '1rem'
-                    }}
-                  >
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                  <div className="admin-photo-adjust-panel">
+                    <div className="admin-photo-adjust-header">
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem', fontWeight: 600, color: 'var(--admin-text-strong)' }}>
                         <Move size={15} />
                         Adjust Photo Fit in Frame
                       </span>
 
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <div className="admin-photo-preset-grid">
                         <button
                           type="button"
                           onClick={() => setPhotoFrame((prev) => ({ ...prev, fit: 'cover', zoom: Math.max(1, prev.zoom) }))}
-                          className={photoFrame.fit === 'cover' ? 'admin-btn-primary' : 'admin-btn-secondary'}
-                          style={{ padding: '0.45rem 0.85rem', minHeight: '38px', fontSize: '0.8rem' }}
+                          className={`admin-photo-preset-btn ${photoFrame.fit === 'cover' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
                         >
                           <Maximize2 size={14} />
                           <span>Fill Frame</span>
@@ -439,24 +403,21 @@ export default function TeamMemberEditor() {
                         <button
                           type="button"
                           onClick={() => setPhotoFrame((prev) => ({ ...prev, fit: 'contain' }))}
-                          className={photoFrame.fit === 'contain' ? 'admin-btn-primary' : 'admin-btn-secondary'}
-                          style={{ padding: '0.45rem 0.85rem', minHeight: '38px', fontSize: '0.8rem' }}
+                          className={`admin-photo-preset-btn ${photoFrame.fit === 'contain' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
                         >
                           <span>Fit Whole Photo</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setPhotoFrame((prev) => ({ ...prev, x: 50, y: 18 }))}
-                          className="admin-btn-secondary"
-                          style={{ padding: '0.45rem 0.85rem', minHeight: '38px', fontSize: '0.8rem' }}
+                          className="admin-photo-preset-btn admin-btn-secondary"
                         >
                           <span>Focus Face (Top)</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setPhotoFrame(DEFAULT_PHOTO_FRAME)}
-                          className="admin-btn-secondary"
-                          style={{ padding: '0.45rem 0.85rem', minHeight: '38px', fontSize: '0.8rem' }}
+                          className="admin-photo-preset-btn admin-btn-secondary"
                         >
                           <RotateCcw size={14} />
                           <span>Reset</span>
@@ -464,43 +425,52 @@ export default function TeamMemberEditor() {
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem' }}>
-                      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--admin-text-muted)' }}>
-                        <span>Zoom: <strong style={{ color: 'var(--admin-text-strong)' }}>{photoFrame.zoom.toFixed(2)}x</strong></span>
+                    <div className="admin-photo-sliders-grid">
+                      <label className="admin-photo-slider-label">
+                        <span className="admin-photo-slider-head">
+                          <span>Zoom</span>
+                          <strong style={{ color: 'var(--admin-text-strong)' }}>{photoFrame.zoom.toFixed(2)}x</strong>
+                        </span>
                         <input
                           type="range"
+                          className="admin-photo-range"
                           min={photoFrame.fit === 'contain' ? '0.75' : '1'}
                           max="2.4"
                           step="0.05"
                           value={photoFrame.zoom}
                           onChange={(e) => setPhotoFrame((prev) => ({ ...prev, zoom: Number(e.target.value) }))}
-                          style={{ accentColor: '#1A1A1A', minHeight: '28px', cursor: 'pointer' }}
                         />
                       </label>
 
-                      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--admin-text-muted)' }}>
-                        <span>Horizontal Position: <strong style={{ color: 'var(--admin-text-strong)' }}>{Math.round(photoFrame.x)}%</strong></span>
+                      <label className="admin-photo-slider-label">
+                        <span className="admin-photo-slider-head">
+                          <span>Horizontal Position</span>
+                          <strong style={{ color: 'var(--admin-text-strong)' }}>{Math.round(photoFrame.x)}%</strong>
+                        </span>
                         <input
                           type="range"
+                          className="admin-photo-range"
                           min="0"
                           max="100"
                           step="1"
                           value={photoFrame.x}
                           onChange={(e) => setPhotoFrame((prev) => ({ ...prev, x: Number(e.target.value) }))}
-                          style={{ accentColor: '#1A1A1A', minHeight: '28px', cursor: 'pointer' }}
                         />
                       </label>
 
-                      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--admin-text-muted)' }}>
-                        <span>Vertical Position: <strong style={{ color: 'var(--admin-text-strong)' }}>{Math.round(photoFrame.y)}%</strong></span>
+                      <label className="admin-photo-slider-label">
+                        <span className="admin-photo-slider-head">
+                          <span>Vertical Position</span>
+                          <strong style={{ color: 'var(--admin-text-strong)' }}>{Math.round(photoFrame.y)}%</strong>
+                        </span>
                         <input
                           type="range"
+                          className="admin-photo-range"
                           min="0"
                           max="100"
                           step="1"
                           value={photoFrame.y}
                           onChange={(e) => setPhotoFrame((prev) => ({ ...prev, y: Number(e.target.value) }))}
-                          style={{ accentColor: '#1A1A1A', minHeight: '28px', cursor: 'pointer' }}
                         />
                       </label>
                     </div>
