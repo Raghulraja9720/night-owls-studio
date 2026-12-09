@@ -94,7 +94,7 @@ export default function Team() {
                     <td style={{ padding: '0.875rem 1rem', fontWeight: 500 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--admin-border)', overflow: 'hidden', flexShrink: 0 }}>
-                           {member.image ? <img src={member.image} alt={member.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+                           {(member.image_url || member.image) ? <img src={member.image_url || member.image} alt={member.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
                         </div>
                         <span>{member.name}</span>
                       </div>

@@ -1,7 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon } from 'lucide-react';
+import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon, Upload, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+
+const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function extractTeamStoragePath(publicUrl) {
+  if (!publicUrl || typeof publicUrl !== 'string') return null;
+  const marker = '/storage/v1/object/public/media/';
+  const idx = publicUrl.indexOf(marker);
+  if (idx === -1) return null;
+  const storagePath = decodeURIComponent(publicUrl.slice(idx + marker.length).split('?')[0]);
+  return storagePath.startsWith('team/') ? storagePath : null;
+}
 
 export default function TeamMemberEditor() {
   const { id } = useParams();
@@ -9,6 +20,11 @@ export default function TeamMemberEditor() {
   const isNew = !id;
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const [originalImageUrl, setOriginalImageUrl] = useState('');
+  const fileInputRef = useRef(null);
   
   const [formData, setFormData] = useState({
     name: '', role: '', department: '', bio: '', image_url: '',
@@ -23,24 +39,100 @@ export default function TeamMemberEditor() {
         const { data, error } = await supabase.from('team_members').select('*').eq('id', id).single();
         if (data && !error) {
           setFormData(data);
+          setOriginalImageUrl(data.image_url || '');
         }
       };
       fetchMember();
     }
   }, [id]);
 
+  useEffect(() => {
+    return () => {
+      if (photoPreview && photoPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(photoPreview);
+      }
+    };
+  }, [photoPreview]);
+
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
     { id: 'bio', label: 'Biography', icon: Type },
     { id: 'skills', label: 'Skills & Links', icon: List },
-    { id: 'media', label: 'Media', icon: ImageIcon },
+    { id: 'media', label: 'Photo', icon: ImageIcon },
     { id: 'publishing', label: 'Publishing', icon: CheckCircle }
   ];
 
+  const handlePhotoSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoError('');
+
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('Please choose a valid image file (JPG, PNG, WebP, or AVIF).');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > MAX_PHOTO_SIZE_BYTES) {
+      setPhotoError('Photo must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+
+    if (photoPreview && photoPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreview);
+    }
+
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const handleRemovePhoto = () => {
+    if (photoPreview && photoPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreview);
+    }
+    setPhotoFile(null);
+    setPhotoPreview('');
+    setPhotoError('');
+    setFormData((prev) => ({ ...prev, image_url: '' }));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const handleSave = async () => {
     setLoading(true);
+    setPhotoError('');
     try {
       const payload = { ...formData };
+      const oldStoragePath = extractTeamStoragePath(originalImageUrl);
+
+      if (photoFile) {
+        const ext = (photoFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        const safeName = (formData.name || 'member')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'member';
+        const filePath = `team/${safeName}-${Date.now()}.${ext}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('media')
+          .upload(filePath, photoFile, {
+            cacheControl: '31536000',
+            upsert: false
+          });
+
+        if (uploadError) throw uploadError;
+
+        const { data: pubData } = supabase.storage.from('media').getPublicUrl(filePath);
+        payload.image_url = pubData?.publicUrl || '';
+
+        if (oldStoragePath && oldStoragePath !== filePath) {
+          await supabase.storage.from('media').remove([oldStoragePath]).catch(() => {});
+        }
+      } else if (!payload.image_url && oldStoragePath) {
+        await supabase.storage.from('media').remove([oldStoragePath]).catch(() => {});
+      }
 
       if (isNew) {
         const { error } = await supabase.from('team_members').insert([payload]);
@@ -52,7 +144,9 @@ export default function TeamMemberEditor() {
       navigate('/admin/team');
     } catch (error) {
       console.error('Error saving team member:', error);
-      alert('Failed to save team member. Check console.');
+      const message = error?.message || 'Failed to save team member. Please check console.';
+      setPhotoError(message);
+      alert(message);
     } finally {
       setLoading(false);
     }
@@ -177,23 +271,89 @@ export default function TeamMemberEditor() {
           {activeTab === 'media' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               <div className="admin-form-group">
-                <label>Image URL</label>
-                <input type="text" className="admin-input" value={formData.image_url} onChange={e => setFormData({...formData, image_url: e.target.value})} placeholder="/assets/images/team-member.jpg" />
-                <span style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginTop: '0.5rem', display: 'block' }}>Relative path or absolute URL to image.</span>
-              </div>
-              {formData.image_url && (
-                <div style={{ width: '150px', height: '150px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--admin-border-strong)', background: 'var(--admin-bg-secondary)' }}>
-                  <img 
-                    src={formData.image_url} 
-                    alt="Preview" 
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                    onError={(e) => {
-                      e.currentTarget.src = '/assets/images/placeholder.jpg';
-                      e.currentTarget.onerror = null;
+                <label htmlFor="team-photo-upload">Team Member Photo</label>
+                <input
+                  ref={fileInputRef}
+                  id="team-photo-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/avif"
+                  onChange={handlePhotoSelect}
+                  style={{ display: 'none' }}
+                />
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1.5rem', marginTop: '0.5rem' }}>
+                  <div
+                    style={{
+                      width: '140px',
+                      height: '140px',
+                      borderRadius: '50%',
+                      overflow: 'hidden',
+                      border: '2px solid var(--admin-border-strong)',
+                      background: 'var(--admin-bg-secondary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
                     }}
-                  />
+                  >
+                    {photoPreview || formData.image_url ? (
+                      <img
+                        src={photoPreview || formData.image_url}
+                        alt={formData.name || 'Team member preview'}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        onError={(e) => {
+                          e.currentTarget.src = '/assets/images/placeholder.jpg';
+                          e.currentTarget.onerror = null;
+                        }}
+                      />
+                    ) : (
+                      <ImageIcon size={36} style={{ color: 'var(--admin-text-muted)' }} />
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 'min(100%, 240px)' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="admin-btn-primary"
+                        style={{ minHeight: '44px' }}
+                      >
+                        <Upload size={16} />
+                        <span>{photoPreview || formData.image_url ? 'Change Photo' : 'Upload Photo'}</span>
+                      </button>
+
+                      {(photoPreview || formData.image_url) && (
+                        <button
+                          type="button"
+                          onClick={handleRemovePhoto}
+                          className="admin-btn-secondary"
+                          style={{ minHeight: '44px', color: 'var(--admin-danger)' }}
+                        >
+                          <Trash2 size={16} />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <span style={{ fontSize: '0.82rem', color: 'var(--admin-text-muted)', lineHeight: 1.5 }}>
+                      Select a JPG, PNG, WebP, or AVIF photo from your device (max 5 MB). Uploaded to Supabase Storage when you save.
+                    </span>
+
+                    {photoFile && (
+                      <span style={{ fontSize: '0.82rem', color: 'var(--admin-text-strong)', fontWeight: 500 }}>
+                        Selected: {photoFile.name}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              )}
+
+                {photoError && (
+                  <p style={{ color: 'var(--admin-danger)', fontSize: '0.85rem', marginTop: '0.75rem', marginBottom: 0 }}>
+                    {photoError}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
