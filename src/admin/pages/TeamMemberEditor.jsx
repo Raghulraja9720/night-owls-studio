@@ -1,10 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon, Upload, Trash2, Move, RotateCcw, Maximize2 } from 'lucide-react';
+import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon, Upload, Trash2, Crop } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { DEFAULT_PHOTO_FRAME, parsePhotoFrame, buildPhotoFrameUrl, getPhotoFrameImgStyle } from '../../lib/imageUrlUtils';
+import {
+  DEFAULT_PHOTO_FRAME,
+  parsePhotoFrame,
+  buildPhotoFrameUrl,
+  getPhotoFrameImgStyle,
+  prepareTeamPhotoForUpload
+} from '../../lib/imageUrlUtils';
+import PhotoCropModal from '../components/PhotoCropModal';
 
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const SUPPORTED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif']);
 
 function extractTeamStoragePath(publicUrl) {
   if (!publicUrl || typeof publicUrl !== 'string') return null;
@@ -26,8 +34,16 @@ export default function TeamMemberEditor() {
   const [photoError, setPhotoError] = useState('');
   const [originalImageUrl, setOriginalImageUrl] = useState('');
   const [photoFrame, setPhotoFrame] = useState(DEFAULT_PHOTO_FRAME);
+  const [cropModal, setCropModal] = useState({
+    isOpen: false,
+    src: '',
+    file: null,
+    isNewFile: false,
+    initialFrame: DEFAULT_PHOTO_FRAME
+  });
   const fileInputRef = useRef(null);
-  const dragStateRef = useRef(null);
+  const previewUrlRef = useRef('');
+  const pendingUrlRef = useRef('');
   
   const [formData, setFormData] = useState({
     name: '', role: '', department: '', bio: '', image_url: '',
@@ -50,13 +66,25 @@ export default function TeamMemberEditor() {
     }
   }, [id]);
 
+  // Keep refs synced for reliable unmount cleanup without premature revocation
+  useEffect(() => {
+    previewUrlRef.current = photoPreview;
+  }, [photoPreview]);
+
+  useEffect(() => {
+    pendingUrlRef.current = cropModal.isOpen && cropModal.isNewFile ? cropModal.src : '';
+  }, [cropModal]);
+
   useEffect(() => {
     return () => {
-      if (photoPreview && photoPreview.startsWith('blob:')) {
-        URL.revokeObjectURL(photoPreview);
+      if (previewUrlRef.current && previewUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+      if (pendingUrlRef.current && pendingUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(pendingUrlRef.current);
       }
     };
-  }, [photoPreview]);
+  }, []);
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
@@ -71,8 +99,13 @@ export default function TeamMemberEditor() {
     if (!file) return;
     setPhotoError('');
 
-    if (!file.type.startsWith('image/')) {
-      setPhotoError('Please choose a valid image file (JPG, PNG, WebP, or AVIF).');
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const isSupportedType =
+      SUPPORTED_MIME_TYPES.has(file.type) ||
+      ['jpg', 'jpeg', 'png', 'webp', 'avif'].includes(ext);
+
+    if (!isSupportedType) {
+      setPhotoError('Unsupported format. Please select a JPG, PNG, WebP, or AVIF image.');
       e.target.value = '';
       return;
     }
@@ -83,13 +116,59 @@ export default function TeamMemberEditor() {
       return;
     }
 
-    if (photoPreview && photoPreview.startsWith('blob:')) {
-      URL.revokeObjectURL(photoPreview);
-    }
+    const pendingUrl = URL.createObjectURL(file);
+    e.target.value = '';
+    setCropModal({
+      isOpen: true,
+      src: pendingUrl,
+      file,
+      isNewFile: true,
+      initialFrame: DEFAULT_PHOTO_FRAME
+    });
+  };
 
-    setPhotoFile(file);
-    setPhotoPreview(URL.createObjectURL(file));
-    setPhotoFrame(DEFAULT_PHOTO_FRAME);
+  const handleOpenAdjustModal = () => {
+    const activeSrc = photoPreview || parsePhotoFrame(formData.image_url).cleanUrl;
+    if (!activeSrc) return;
+    setPhotoError('');
+    setCropModal({
+      isOpen: true,
+      src: activeSrc,
+      file: null,
+      isNewFile: false,
+      initialFrame: photoFrame
+    });
+  };
+
+  const handleCancelCropModal = () => {
+    if (cropModal.isNewFile && cropModal.src && cropModal.src.startsWith('blob:')) {
+      URL.revokeObjectURL(cropModal.src);
+    }
+    setCropModal({
+      isOpen: false,
+      src: '',
+      file: null,
+      isNewFile: false,
+      initialFrame: DEFAULT_PHOTO_FRAME
+    });
+  };
+
+  const handleApplyCropModal = (appliedFrame) => {
+    if (cropModal.isNewFile && cropModal.file) {
+      if (photoPreview && photoPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(photoPreview);
+      }
+      setPhotoFile(cropModal.file);
+      setPhotoPreview(cropModal.src);
+    }
+    setPhotoFrame(appliedFrame);
+    setCropModal({
+      isOpen: false,
+      src: '',
+      file: null,
+      isNewFile: false,
+      initialFrame: DEFAULT_PHOTO_FRAME
+    });
   };
 
   const handleRemovePhoto = () => {
@@ -106,31 +185,6 @@ export default function TeamMemberEditor() {
     }
   };
 
-  const handleFramePointerDown = (e) => {
-    if (!(photoPreview || formData.image_url)) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragStateRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: photoFrame.x,
-      originY: photoFrame.y
-    };
-  };
-
-  const handleFramePointerMove = (e) => {
-    if (!dragStateRef.current) return;
-    const dx = e.clientX - dragStateRef.current.startX;
-    const dy = e.clientY - dragStateRef.current.startY;
-    const sensitivity = 0.55;
-    const nextX = Math.round(Math.min(100, Math.max(0, dragStateRef.current.originX - dx * sensitivity)));
-    const nextY = Math.round(Math.min(100, Math.max(0, dragStateRef.current.originY - dy * sensitivity)));
-    setPhotoFrame((prev) => ({ ...prev, x: nextX, y: nextY }));
-  };
-
-  const handleFramePointerUp = () => {
-    dragStateRef.current = null;
-  };
-
   const handleSave = async () => {
     setLoading(true);
     setPhotoError('');
@@ -139,7 +193,8 @@ export default function TeamMemberEditor() {
       const oldStoragePath = extractTeamStoragePath(originalImageUrl);
 
       if (photoFile) {
-        const ext = (photoFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        const uploadFile = await prepareTeamPhotoForUpload(photoFile);
+        const ext = (uploadFile.name.split('.').pop() || 'webp').toLowerCase().replace(/[^a-z0-9]/g, '') || 'webp';
         const safeName = (formData.name || 'member')
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
@@ -148,7 +203,7 @@ export default function TeamMemberEditor() {
 
         const { error: uploadError } = await supabase.storage
           .from('media')
-          .upload(filePath, photoFile, {
+          .upload(filePath, uploadFile, {
             cacheControl: '31536000',
             upsert: false
           });
@@ -315,14 +370,7 @@ export default function TeamMemberEditor() {
                 />
 
                 <div className="admin-photo-upload-row">
-                  <div
-                    onPointerDown={handleFramePointerDown}
-                    onPointerMove={handleFramePointerMove}
-                    onPointerUp={handleFramePointerUp}
-                    onPointerCancel={handleFramePointerUp}
-                    title={photoPreview || formData.image_url ? 'Drag inside circle to position photo' : undefined}
-                    className={`admin-photo-preview-ring ${photoPreview || formData.image_url ? 'is-draggable' : ''}`}
-                  >
+                  <div className="admin-photo-preview-ring">
                     <div className="admin-photo-preview-clip">
                       {photoPreview || formData.image_url ? (
                         <img
@@ -333,7 +381,6 @@ export default function TeamMemberEditor() {
                             width: '100%',
                             height: '100%',
                             display: 'block',
-                            pointerEvents: 'none',
                             ...getPhotoFrameImgStyle(photoFrame)
                           }}
                           onError={(e) => {
@@ -359,123 +406,40 @@ export default function TeamMemberEditor() {
                       </button>
 
                       {(photoPreview || formData.image_url) && (
-                        <button
-                          type="button"
-                          onClick={handleRemovePhoto}
-                          className="admin-btn-secondary"
-                          style={{ color: 'var(--admin-danger)' }}
-                        >
-                          <Trash2 size={16} />
-                          <span>Remove</span>
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleOpenAdjustModal}
+                            className="admin-btn-secondary"
+                          >
+                            <Crop size={16} />
+                            <span>Adjust Photo</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleRemovePhoto}
+                            className="admin-btn-secondary"
+                            style={{ color: 'var(--admin-danger)' }}
+                          >
+                            <Trash2 size={16} />
+                            <span>Remove</span>
+                          </button>
+                        </>
                       )}
                     </div>
 
                     <span style={{ fontSize: '0.82rem', color: 'var(--admin-text-muted)', lineHeight: 1.5 }}>
-                      Select a JPG, PNG, WebP, or AVIF photo from your device (max 5 MB). Drag inside the circular frame or use the controls below to fit perfectly.
+                      Select a JPG, PNG, WebP, or AVIF photo from your device (max 5 MB). A cropping popup will open immediately to adjust position and zoom.
                     </span>
 
                     {photoFile && (
                       <span className="admin-photo-filename">
-                        Selected: {photoFile.name}
+                        Ready to save: {photoFile.name}
                       </span>
                     )}
                   </div>
                 </div>
-
-                {(photoPreview || formData.image_url) && (
-                  <div className="admin-photo-adjust-panel">
-                    <div className="admin-photo-adjust-header">
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem', fontWeight: 600, color: 'var(--admin-text-strong)' }}>
-                        <Move size={15} />
-                        Adjust Photo Fit in Frame
-                      </span>
-
-                      <div className="admin-photo-preset-grid">
-                        <button
-                          type="button"
-                          onClick={() => setPhotoFrame((prev) => ({ ...prev, fit: 'cover', zoom: Math.max(1, prev.zoom) }))}
-                          className={`admin-photo-preset-btn ${photoFrame.fit === 'cover' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
-                        >
-                          <Maximize2 size={14} />
-                          <span>Fill Frame</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPhotoFrame((prev) => ({ ...prev, fit: 'contain' }))}
-                          className={`admin-photo-preset-btn ${photoFrame.fit === 'contain' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
-                        >
-                          <span>Fit Whole Photo</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPhotoFrame((prev) => ({ ...prev, x: 50, y: 18 }))}
-                          className="admin-photo-preset-btn admin-btn-secondary"
-                        >
-                          <span>Focus Face (Top)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPhotoFrame(DEFAULT_PHOTO_FRAME)}
-                          className="admin-photo-preset-btn admin-btn-secondary"
-                        >
-                          <RotateCcw size={14} />
-                          <span>Reset</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="admin-photo-sliders-grid">
-                      <label className="admin-photo-slider-label">
-                        <span className="admin-photo-slider-head">
-                          <span>Zoom</span>
-                          <strong style={{ color: 'var(--admin-text-strong)' }}>{photoFrame.zoom.toFixed(2)}x</strong>
-                        </span>
-                        <input
-                          type="range"
-                          className="admin-photo-range"
-                          min={photoFrame.fit === 'contain' ? '0.75' : '1'}
-                          max="2.4"
-                          step="0.05"
-                          value={photoFrame.zoom}
-                          onChange={(e) => setPhotoFrame((prev) => ({ ...prev, zoom: Number(e.target.value) }))}
-                        />
-                      </label>
-
-                      <label className="admin-photo-slider-label">
-                        <span className="admin-photo-slider-head">
-                          <span>Horizontal Position</span>
-                          <strong style={{ color: 'var(--admin-text-strong)' }}>{Math.round(photoFrame.x)}%</strong>
-                        </span>
-                        <input
-                          type="range"
-                          className="admin-photo-range"
-                          min="0"
-                          max="100"
-                          step="1"
-                          value={photoFrame.x}
-                          onChange={(e) => setPhotoFrame((prev) => ({ ...prev, x: Number(e.target.value) }))}
-                        />
-                      </label>
-
-                      <label className="admin-photo-slider-label">
-                        <span className="admin-photo-slider-head">
-                          <span>Vertical Position</span>
-                          <strong style={{ color: 'var(--admin-text-strong)' }}>{Math.round(photoFrame.y)}%</strong>
-                        </span>
-                        <input
-                          type="range"
-                          className="admin-photo-range"
-                          min="0"
-                          max="100"
-                          step="1"
-                          value={photoFrame.y}
-                          onChange={(e) => setPhotoFrame((prev) => ({ ...prev, y: Number(e.target.value) }))}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                )}
 
                 {photoError && (
                   <p style={{ color: 'var(--admin-danger)', fontSize: '0.85rem', marginTop: '0.75rem', marginBottom: 0 }}>
@@ -504,6 +468,14 @@ export default function TeamMemberEditor() {
           )}
         </div>
       </div>
+
+      <PhotoCropModal
+        isOpen={cropModal.isOpen}
+        imageSrc={cropModal.src}
+        initialFrame={cropModal.initialFrame}
+        onApply={handleApplyCropModal}
+        onCancel={handleCancelCropModal}
+      />
     </div>
   );
 }

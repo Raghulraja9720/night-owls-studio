@@ -377,7 +377,68 @@ export function getPhotoFrameImgStyle(frame) {
   return {
     objectFit: fit,
     objectPosition: `${x}% ${y}%`,
+    imageOrientation: 'from-image',
     transform: zoom !== 1 ? `scale(${zoom})` : undefined,
     transformOrigin: `${x}% ${y}%`
   };
+}
+
+/**
+ * Downscales oversized team portrait uploads (max 1200px longest side) while
+ * baking EXIF orientation and preserving full aspect ratio for non-destructive recropping.
+ */
+export async function prepareTeamPhotoForUpload(file, maxEdge = 1200) {
+  if (!file) return file;
+  try {
+    let width = 0;
+    let height = 0;
+    let source = null;
+
+    if (typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      width = bitmap.width;
+      height = bitmap.height;
+      source = bitmap;
+    } else {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = url;
+        });
+        width = img.naturalWidth;
+        height = img.naturalHeight;
+        source = img;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    const longest = Math.max(width, height);
+    if (!longest || (longest <= maxEdge && file.size <= 400 * 1024)) {
+      if (source && typeof source.close === 'function') source.close();
+      return file;
+    }
+
+    const scale = Math.min(1, maxEdge / longest);
+    const targetW = Math.max(1, Math.round(width * scale));
+    const targetH = Math.max(1, Math.round(height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(source, 0, 0, targetW, targetH);
+    if (source && typeof source.close === 'function') source.close();
+
+    const outputType = file.type === 'image/png' ? 'image/png' : 'image/webp';
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, outputType, 0.9));
+    if (!blob) return file;
+    const ext = outputType === 'image/png' ? 'png' : 'webp';
+    const baseName = file.name.replace(/\.[^.]+$/, '');
+    return new File([blob], `${baseName}.${ext}`, { type: outputType });
+  } catch {
+    return file;
+  }
 }
