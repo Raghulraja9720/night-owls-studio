@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon, Upload, Trash2 } from 'lucide-react';
+import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon, Upload, Trash2, Move, RotateCcw, Maximize2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { DEFAULT_PHOTO_FRAME, parsePhotoFrame, buildPhotoFrameUrl, getPhotoFrameImgStyle } from '../../lib/imageUrlUtils';
 
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -10,7 +11,7 @@ function extractTeamStoragePath(publicUrl) {
   const marker = '/storage/v1/object/public/media/';
   const idx = publicUrl.indexOf(marker);
   if (idx === -1) return null;
-  const storagePath = decodeURIComponent(publicUrl.slice(idx + marker.length).split('?')[0]);
+  const storagePath = decodeURIComponent(publicUrl.slice(idx + marker.length).split(/[?#]/)[0]);
   return storagePath.startsWith('team/') ? storagePath : null;
 }
 
@@ -24,7 +25,9 @@ export default function TeamMemberEditor() {
   const [photoPreview, setPhotoPreview] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [originalImageUrl, setOriginalImageUrl] = useState('');
+  const [photoFrame, setPhotoFrame] = useState(DEFAULT_PHOTO_FRAME);
   const fileInputRef = useRef(null);
+  const dragStateRef = useRef(null);
   
   const [formData, setFormData] = useState({
     name: '', role: '', department: '', bio: '', image_url: '',
@@ -40,6 +43,7 @@ export default function TeamMemberEditor() {
         if (data && !error) {
           setFormData(data);
           setOriginalImageUrl(data.image_url || '');
+          setPhotoFrame(parsePhotoFrame(data.image_url || ''));
         }
       };
       fetchMember();
@@ -85,6 +89,7 @@ export default function TeamMemberEditor() {
 
     setPhotoFile(file);
     setPhotoPreview(URL.createObjectURL(file));
+    setPhotoFrame(DEFAULT_PHOTO_FRAME);
   };
 
   const handleRemovePhoto = () => {
@@ -94,10 +99,36 @@ export default function TeamMemberEditor() {
     setPhotoFile(null);
     setPhotoPreview('');
     setPhotoError('');
+    setPhotoFrame(DEFAULT_PHOTO_FRAME);
     setFormData((prev) => ({ ...prev, image_url: '' }));
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+  };
+
+  const handleFramePointerDown = (e) => {
+    if (!(photoPreview || formData.image_url)) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: photoFrame.x,
+      originY: photoFrame.y
+    };
+  };
+
+  const handleFramePointerMove = (e) => {
+    if (!dragStateRef.current) return;
+    const dx = e.clientX - dragStateRef.current.startX;
+    const dy = e.clientY - dragStateRef.current.startY;
+    const sensitivity = 0.55;
+    const nextX = Math.round(Math.min(100, Math.max(0, dragStateRef.current.originX - dx * sensitivity)));
+    const nextY = Math.round(Math.min(100, Math.max(0, dragStateRef.current.originY - dy * sensitivity)));
+    setPhotoFrame((prev) => ({ ...prev, x: nextX, y: nextY }));
+  };
+
+  const handleFramePointerUp = () => {
+    dragStateRef.current = null;
   };
 
   const handleSave = async () => {
@@ -125,12 +156,14 @@ export default function TeamMemberEditor() {
         if (uploadError) throw uploadError;
 
         const { data: pubData } = supabase.storage.from('media').getPublicUrl(filePath);
-        payload.image_url = pubData?.publicUrl || '';
+        payload.image_url = pubData?.publicUrl ? buildPhotoFrameUrl(pubData.publicUrl, photoFrame) : '';
 
         if (oldStoragePath && oldStoragePath !== filePath) {
           await supabase.storage.from('media').remove([oldStoragePath]).catch(() => {});
         }
-      } else if (!payload.image_url && oldStoragePath) {
+      } else if (payload.image_url) {
+        payload.image_url = buildPhotoFrameUrl(payload.image_url, photoFrame);
+      } else if (oldStoragePath) {
         await supabase.storage.from('media').remove([oldStoragePath]).catch(() => {});
       }
 
@@ -283,35 +316,61 @@ export default function TeamMemberEditor() {
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1.5rem', marginTop: '0.5rem' }}>
                   <div
+                    onPointerDown={handleFramePointerDown}
+                    onPointerMove={handleFramePointerMove}
+                    onPointerUp={handleFramePointerUp}
+                    onPointerCancel={handleFramePointerUp}
+                    title={photoPreview || formData.image_url ? 'Drag inside circle to position photo' : undefined}
                     style={{
-                      width: '140px',
-                      height: '140px',
+                      width: '150px',
+                      height: '150px',
                       borderRadius: '50%',
-                      overflow: 'hidden',
-                      border: '2px solid var(--admin-border-strong)',
-                      background: 'var(--admin-bg-secondary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
+                      padding: '4px',
+                      background: 'linear-gradient(135deg, #262626 0%, #C0C0C0 50%, #404040 100%)',
+                      boxShadow: '0 8px 20px rgba(0, 0, 0, 0.12)',
+                      flexShrink: 0,
+                      cursor: photoPreview || formData.image_url ? 'grab' : 'default',
+                      touchAction: 'none',
+                      userSelect: 'none'
                     }}
                   >
-                    {photoPreview || formData.image_url ? (
-                      <img
-                        src={photoPreview || formData.image_url}
-                        alt={formData.name || 'Team member preview'}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        onError={(e) => {
-                          e.currentTarget.src = '/assets/images/placeholder.jpg';
-                          e.currentTarget.onerror = null;
-                        }}
-                      />
-                    ) : (
-                      <ImageIcon size={36} style={{ color: 'var(--admin-text-muted)' }} />
-                    )}
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        borderRadius: '50%',
+                        overflow: 'hidden',
+                        border: '2.5px solid #FFFFFF',
+                        background: 'var(--admin-bg-secondary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      {photoPreview || formData.image_url ? (
+                        <img
+                          src={photoPreview || parsePhotoFrame(formData.image_url).cleanUrl}
+                          alt={formData.name || 'Team member preview'}
+                          draggable={false}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            display: 'block',
+                            pointerEvents: 'none',
+                            ...getPhotoFrameImgStyle(photoFrame)
+                          }}
+                          onError={(e) => {
+                            e.currentTarget.src = '/assets/images/placeholder.jpg';
+                            e.currentTarget.onerror = null;
+                          }}
+                        />
+                      ) : (
+                        <ImageIcon size={36} style={{ color: 'var(--admin-text-muted)' }} />
+                      )}
+                    </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 'min(100%, 240px)' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 'min(100%, 240px)', flex: 1 }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
                       <button
                         type="button"
@@ -337,7 +396,7 @@ export default function TeamMemberEditor() {
                     </div>
 
                     <span style={{ fontSize: '0.82rem', color: 'var(--admin-text-muted)', lineHeight: 1.5 }}>
-                      Select a JPG, PNG, WebP, or AVIF photo from your device (max 5 MB). Uploaded to Supabase Storage when you save.
+                      Select a JPG, PNG, WebP, or AVIF photo from your device (max 5 MB). Drag inside the circular frame or use the controls below to fit perfectly.
                     </span>
 
                     {photoFile && (
@@ -347,6 +406,106 @@ export default function TeamMemberEditor() {
                     )}
                   </div>
                 </div>
+
+                {(photoPreview || formData.image_url) && (
+                  <div
+                    style={{
+                      marginTop: '1.5rem',
+                      padding: '1.15rem',
+                      borderRadius: '12px',
+                      background: 'var(--admin-bg-secondary)',
+                      border: '1px solid var(--admin-border)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '1rem'
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem', fontWeight: 600, color: 'var(--admin-text-strong)' }}>
+                        <Move size={15} />
+                        Adjust Photo Fit in Frame
+                      </span>
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => setPhotoFrame((prev) => ({ ...prev, fit: 'cover', zoom: Math.max(1, prev.zoom) }))}
+                          className={photoFrame.fit === 'cover' ? 'admin-btn-primary' : 'admin-btn-secondary'}
+                          style={{ padding: '0.45rem 0.85rem', minHeight: '38px', fontSize: '0.8rem' }}
+                        >
+                          <Maximize2 size={14} />
+                          <span>Fill Frame</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPhotoFrame((prev) => ({ ...prev, fit: 'contain' }))}
+                          className={photoFrame.fit === 'contain' ? 'admin-btn-primary' : 'admin-btn-secondary'}
+                          style={{ padding: '0.45rem 0.85rem', minHeight: '38px', fontSize: '0.8rem' }}
+                        >
+                          <span>Fit Whole Photo</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPhotoFrame((prev) => ({ ...prev, x: 50, y: 18 }))}
+                          className="admin-btn-secondary"
+                          style={{ padding: '0.45rem 0.85rem', minHeight: '38px', fontSize: '0.8rem' }}
+                        >
+                          <span>Focus Face (Top)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPhotoFrame(DEFAULT_PHOTO_FRAME)}
+                          className="admin-btn-secondary"
+                          style={{ padding: '0.45rem 0.85rem', minHeight: '38px', fontSize: '0.8rem' }}
+                        >
+                          <RotateCcw size={14} />
+                          <span>Reset</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem' }}>
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--admin-text-muted)' }}>
+                        <span>Zoom: <strong style={{ color: 'var(--admin-text-strong)' }}>{photoFrame.zoom.toFixed(2)}x</strong></span>
+                        <input
+                          type="range"
+                          min={photoFrame.fit === 'contain' ? '0.75' : '1'}
+                          max="2.4"
+                          step="0.05"
+                          value={photoFrame.zoom}
+                          onChange={(e) => setPhotoFrame((prev) => ({ ...prev, zoom: Number(e.target.value) }))}
+                          style={{ accentColor: '#1A1A1A', minHeight: '28px', cursor: 'pointer' }}
+                        />
+                      </label>
+
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--admin-text-muted)' }}>
+                        <span>Horizontal Position: <strong style={{ color: 'var(--admin-text-strong)' }}>{Math.round(photoFrame.x)}%</strong></span>
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          value={photoFrame.x}
+                          onChange={(e) => setPhotoFrame((prev) => ({ ...prev, x: Number(e.target.value) }))}
+                          style={{ accentColor: '#1A1A1A', minHeight: '28px', cursor: 'pointer' }}
+                        />
+                      </label>
+
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--admin-text-muted)' }}>
+                        <span>Vertical Position: <strong style={{ color: 'var(--admin-text-strong)' }}>{Math.round(photoFrame.y)}%</strong></span>
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          value={photoFrame.y}
+                          onChange={(e) => setPhotoFrame((prev) => ({ ...prev, y: Number(e.target.value) }))}
+                          style={{ accentColor: '#1A1A1A', minHeight: '28px', cursor: 'pointer' }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
 
                 {photoError && (
                   <p style={{ color: 'var(--admin-danger)', fontSize: '0.85rem', marginTop: '0.75rem', marginBottom: 0 }}>

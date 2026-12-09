@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Crown, Target, Search, Share2, Film } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { getResponsiveWebpSrcSet } from '../lib/imageUrlUtils';
+import { getResponsiveWebpSrcSet, parsePhotoFrame, getPhotoFrameImgStyle } from '../lib/imageUrlUtils';
 
 // Helper to map DB icon name to Lucide component
 const getIcon = (iconName) => {
@@ -39,17 +39,18 @@ export default function Team({ isStandalonePage = false }) {
 
         if (data) {
           const mappedData = data.map(dbMember => {
-            const baseImg = dbMember.image_url || '/assets/images/placeholder.jpg';
-            
+            const rawImg = dbMember.image_url || '/assets/images/placeholder.jpg';
+            const frame = parsePhotoFrame(rawImg);
+
             return {
               name: dbMember.name,
               role: dbMember.role,
               dept: dbMember.department || 'The Syvorah Ventures Team',
               bio: dbMember.bio,
-              image: baseImg,
+              image: frame.cleanUrl,
+              frame,
               skills: dbMember.skills || [],
-              icon: getIcon(dbMember.icon),
-              objectPosition: 'center center'
+              icon: getIcon(dbMember.icon)
             };
           });
           setMembers(mappedData);
@@ -121,25 +122,27 @@ export default function Team({ isStandalonePage = false }) {
 
                 {/* Avatar Frame with Silver Metallic Ring */}
                 <div className="team-avatar-wrap">
-                  <picture style={{ display: 'contents' }}>
-                    {webpSrcSet && (
-                      <source type="image/webp" srcSet={webpSrcSet} sizes="140px" />
-                    )}
-                    <img
-                      src={member.image}
-                      alt={`${member.name} - ${member.role}`}
-                      className="team-avatar-img"
-                      style={{ objectPosition: member.objectPosition || 'center 15%' }}
-                      loading="lazy"
-                      decoding="async"
-                      width="140"
-                      height="140"
-                      onError={(e) => {
-                        e.currentTarget.src = '/assets/images/placeholder.jpg';
-                        e.currentTarget.onerror = null;
-                      }}
-                    />
-                  </picture>
+                  <div className="team-avatar-clip">
+                    <picture style={{ display: 'contents' }}>
+                      {webpSrcSet && (
+                        <source type="image/webp" srcSet={webpSrcSet} sizes="140px" />
+                      )}
+                      <img
+                        src={member.image}
+                        alt={`${member.name} - ${member.role}`}
+                        className="team-avatar-img"
+                        style={getPhotoFrameImgStyle(member.frame)}
+                        loading="lazy"
+                        decoding="async"
+                        width="140"
+                        height="140"
+                        onError={(e) => {
+                          e.currentTarget.src = '/assets/images/placeholder.jpg';
+                          e.currentTarget.onerror = null;
+                        }}
+                      />
+                    </picture>
+                  </div>
                   <div className="team-badge-icon" aria-label={member.role}>
                     <IconComponent size={16} />
                   </div>

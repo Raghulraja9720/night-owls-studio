@@ -322,8 +322,62 @@ const LOCAL_WEBP_VARIANTS = {
  */
 export function getResponsiveWebpSrcSet(url) {
   if (!url || typeof url !== 'string') return null;
-  const cleanPath = url.split('?')[0];
+  const cleanPath = url.split(/[?#]/)[0];
   const variants = LOCAL_WEBP_VARIANTS[cleanPath];
   if (!variants) return null;
   return variants.map(([src, width]) => `${src} ${width}w`).join(', ');
+}
+
+export const DEFAULT_PHOTO_FRAME = { x: 50, y: 50, zoom: 1, fit: 'cover' };
+
+/**
+ * Parses optional #frame=x,y,zoom,fit metadata encoded on team member photo URLs.
+ */
+export function parsePhotoFrame(url) {
+  if (!url || typeof url !== 'string') {
+    return { cleanUrl: '', ...DEFAULT_PHOTO_FRAME };
+  }
+  const [base, hash = ''] = url.split('#');
+  const match = hash.match(/^frame=(\d+(?:\.\d+)?),(\d+(?:\.\d+)?),(\d+(?:\.\d+)?),(cover|contain)$/);
+  if (!match) {
+    return { cleanUrl: url, ...DEFAULT_PHOTO_FRAME };
+  }
+  const x = Math.min(100, Math.max(0, Number(match[1])));
+  const y = Math.min(100, Math.max(0, Number(match[2])));
+  const zoom = Math.min(2.5, Math.max(0.75, Number(match[3])));
+  const fit = match[4];
+  return { cleanUrl: base, x, y, zoom, fit };
+}
+
+/**
+ * Encodes #frame=x,y,zoom,fit on a photo URL when custom framing is applied.
+ */
+export function buildPhotoFrameUrl(url, frame) {
+  if (!url || typeof url !== 'string') return '';
+  const base = url.split('#')[0];
+  const x = Math.round(Math.min(100, Math.max(0, Number(frame?.x ?? 50))));
+  const y = Math.round(Math.min(100, Math.max(0, Number(frame?.y ?? 50))));
+  const zoom = Number(Math.min(2.5, Math.max(0.75, Number(frame?.zoom ?? 1))).toFixed(2));
+  const fit = frame?.fit === 'contain' ? 'contain' : 'cover';
+
+  if (x === 50 && y === 50 && zoom === 1 && fit === 'cover') {
+    return base;
+  }
+  return `${base}#frame=${x},${y},${zoom},${fit}`;
+}
+
+/**
+ * Converts parsed photo framing into inline CSS img styles for a circular avatar clip.
+ */
+export function getPhotoFrameImgStyle(frame) {
+  const x = frame?.x ?? 50;
+  const y = frame?.y ?? 50;
+  const zoom = frame?.zoom ?? 1;
+  const fit = frame?.fit === 'contain' ? 'contain' : 'cover';
+  return {
+    objectFit: fit,
+    objectPosition: `${x}% ${y}%`,
+    transform: zoom !== 1 ? `scale(${zoom})` : undefined,
+    transformOrigin: `${x}% ${y}%`
+  };
 }

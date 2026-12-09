@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Search, Edit2, Trash2, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import { parsePhotoFrame, getPhotoFrameImgStyle } from '../../lib/imageUrlUtils';
 
 export default function Team() {
   const [members, setMembers] = useState([]);
@@ -94,7 +95,16 @@ export default function Team() {
                     <td style={{ padding: '0.875rem 1rem', fontWeight: 500 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--admin-border)', overflow: 'hidden', flexShrink: 0 }}>
-                           {(member.image_url || member.image) ? <img src={member.image_url || member.image} alt={member.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+                           {(member.image_url || member.image) ? (() => {
+                             const frame = parsePhotoFrame(member.image_url || member.image);
+                             return (
+                               <img
+                                 src={frame.cleanUrl}
+                                 alt={member.name}
+                                 style={{ width: '100%', height: '100%', ...getPhotoFrameImgStyle(frame) }}
+                               />
+                             );
+                           })() : null}
                         </div>
                         <span>{member.name}</span>
                       </div>
