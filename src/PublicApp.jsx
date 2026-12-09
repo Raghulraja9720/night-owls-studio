@@ -12,6 +12,12 @@ import Contact from './components/Contact';
 import Footer from './components/Footer';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
 import MobileBottomNav from './components/MobileBottomNav';
+import CinematicLoader from './components/CinematicLoader';
+import { applyPageSeo } from './lib/seo';
+import { trackPageView } from './lib/analytics';
+
+// Play cinematic intro once per SPA runtime (never replays on internal navigation)
+let hasPlayedIntroInRuntime = false;
 
 // Lazy load non-critical and separate route components to reduce initial bundle size
 const WorksPage = React.lazy(() => import('./components/WorksPage'));
@@ -20,39 +26,46 @@ const ProjectModal = React.lazy(() => import('./components/Modals').then(m => ({
 const PolicyModal = React.lazy(() => import('./components/Modals').then(m => ({ default: m.PolicyModal })));
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const path = window.location.pathname.replace(/\/$/, '');
-      const hash = window.location.hash;
-      if (path === '/work' || hash === '#/work' || hash === '#work') return 'work';
-      if (path.startsWith('/work/') || path.startsWith('/case-study/')) return 'case-study';
-      if (path === '/services') return 'services';
-      if (path === '/about') return 'about';
-      if (path === '/team') return 'team';
-      if (path === '/contact') return 'contact';
-    }
-    return 'home';
-  });
+  const resolvePageFromLocation = () => {
+    if (typeof window === 'undefined') return 'home';
+    const path = window.location.pathname.replace(/\/$/, '') || '/';
+    const hash = window.location.hash;
+    if (path === '/work' || hash === '#/work' || hash === '#work') return 'work';
+    if (path.startsWith('/work/') || path.startsWith('/case-study/')) return 'case-study';
+    if (path === '/services') return 'services';
+    if (path === '/about') return 'about';
+    if (path === '/team') return 'team';
+    if (path === '/contact') return 'contact';
+    if (path === '/' || path === '/index.html') return 'home';
+    return 'not-found';
+  };
+
+  const [currentPage, setCurrentPage] = useState(resolvePageFromLocation);
 
   const [activeProject, setActiveProject] = useState(null);
   const [activePolicy, setActivePolicy] = useState(null);
   const [preselectedService, setPreselectedService] = useState('');
   const [transitionState, setTransitionState] = useState('idle'); // 'idle' | 'exiting' | 'entering'
+  const [showIntro, setShowIntro] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    if (hasPlayedIntroInRuntime) return false;
+    if (window.location.search.includes('preview=true')) return false;
+    return true;
+  });
   const transitionTimerRef = useRef(null);
+
+  // Sync route SEO metadata and optional GA4 page views
+  useEffect(() => {
+    if (currentPage !== 'case-study') {
+      applyPageSeo(currentPage);
+      trackPageView(window.location.pathname || '/', document.title);
+    }
+  }, [currentPage]);
 
   // Handle browser back/forward history navigation
   useEffect(() => {
     const handlePopState = () => {
-      const path = window.location.pathname.replace(/\/$/, '');
-      const hash = window.location.hash;
-      
-      let targetPage = 'home';
-      if (path === '/work' || hash === '#/work' || hash === '#work') targetPage = 'work';
-      else if (path.startsWith('/work/') || path.startsWith('/case-study/')) targetPage = 'case-study';
-      else if (path === '/services') targetPage = 'services';
-      else if (path === '/about') targetPage = 'about';
-      else if (path === '/team') targetPage = 'team';
-      else if (path === '/contact') targetPage = 'contact';
+      const targetPage = resolvePageFromLocation();
       
       setTransitionState('exiting');
       setTimeout(() => {
@@ -156,6 +169,15 @@ export default function App() {
 
   return (
     <>
+      {showIntro && (
+        <CinematicLoader
+          onComplete={() => {
+            hasPlayedIntroInRuntime = true;
+            setShowIntro(false);
+          }}
+        />
+      )}
+
       {/* Top Page Route Transition Shimmer Bar */}
       <div className={`page-route-progress-bar ${transitionState !== 'idle' ? 'active' : ''}`} />
 
@@ -182,26 +204,46 @@ export default function App() {
 
         {currentPage === 'services' && (
           <div className="home-sections-flow standalone-page" style={{ paddingTop: '100px' }}>
-            <Services onSelectService={handleSelectService} />
+            <Services onSelectService={handleSelectService} isStandalonePage={true} />
           </div>
         )}
 
         {currentPage === 'about' && (
           <div className="home-sections-flow standalone-page" style={{ paddingTop: '100px' }}>
-            <About />
+            <About isStandalonePage={true} />
           </div>
         )}
 
         {currentPage === 'team' && (
           <div className="home-sections-flow standalone-page" style={{ paddingTop: '100px' }}>
-            <Team />
+            <Team isStandalonePage={true} />
           </div>
         )}
 
         {currentPage === 'contact' && (
           <div className="home-sections-flow standalone-page" style={{ paddingTop: '100px' }}>
-            <Contact preselectedService={preselectedService} />
+            <Contact preselectedService={preselectedService} isStandalonePage={true} />
           </div>
+        )}
+
+        {currentPage === 'not-found' && (
+          <section className="section light-theme bg-light" style={{ minHeight: '75vh', display: 'flex', alignItems: 'center', paddingTop: '120px' }}>
+            <div className="container text-center" style={{ maxWidth: '640px' }}>
+              <div className="section-badge" style={{ marginBottom: '1rem' }}>404 — Page Not Found</div>
+              <h1 className="section-title" style={{ marginBottom: '1rem' }}>This Page Could Not Be Found</h1>
+              <p className="section-description" style={{ marginBottom: '2rem' }}>
+                The page you requested may have moved or does not exist. Explore our services, client work, or return to the homepage.
+              </p>
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-primary" onClick={() => navigateTo('home')}>
+                  Return Home
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={() => navigateTo('work')}>
+                  Explore Work
+                </button>
+              </div>
+            </div>
+          </section>
         )}
 
         {currentPage === 'home' && (

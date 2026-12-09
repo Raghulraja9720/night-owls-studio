@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { MessageCircle, Phone, Mail, Send, CheckCircle2, Instagram } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { getSiteSettings } from '../lib/siteSettingsCache';
+import { trackSeoEvent } from '../lib/analytics';
 
 // Fallback values in case DB fetch fails or is not set up
 const FALLBACK_WHATSAPP = '918531807705';
@@ -8,13 +10,16 @@ const FALLBACK_PHONE = '+91 85318 07705';
 const FALLBACK_EMAIL = 'contact.nightowls.team@gmail.com';
 const FALLBACK_INSTA = 'https://www.instagram.com/night_owls_studios/';
 
-export default function Contact({ preselectedService }) {
+export default function Contact({ preselectedService, isStandalonePage = false }) {
+  const HeadingTag = isStandalonePage ? 'h1' : 'h2';
+  const CardHeadingTag = isStandalonePage ? 'h2' : 'h3';
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
     phone: '',
     businessName: '',
     serviceRequired: '',
+    otherService: '',
     message: ''
   });
   const [submitting, setSubmitting] = useState(false);
@@ -22,16 +27,11 @@ export default function Contact({ preselectedService }) {
   const [siteSettings, setSiteSettings] = useState(null);
 
   useEffect(() => {
-    // Fetch global site settings
-    const fetchSettings = async () => {
-      try {
-        const { data } = await supabase.from('site_settings').select('*').eq('id', 1).single();
-        if (data) setSiteSettings(data);
-      } catch (err) {
-        console.warn('Error fetching site settings:', err);
-      }
-    };
-    fetchSettings();
+    let active = true;
+    // Fetch shared global site settings
+    getSiteSettings().then((data) => {
+      if (active && data) setSiteSettings(data);
+    });
     
     if (preselectedService) {
       setFormData((prev) => ({ ...prev, serviceRequired: preselectedService }));
@@ -42,24 +42,39 @@ export default function Contact({ preselectedService }) {
         }
       }, 350);
     }
+    return () => { active = false; };
   }, [preselectedService]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+      ...(name === 'serviceRequired' && value !== 'Other Consultation' ? { otherService: '' } : {})
+    }));
+    if (name === 'serviceRequired' && value === 'Other Consultation') {
+      setTimeout(() => {
+        document.getElementById('otherService')?.focus({ preventScroll: true });
+      }, 60);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
 
+    const resolvedService =
+      formData.serviceRequired === 'Other Consultation' && formData.otherService.trim()
+        ? `Other Consultation — ${formData.otherService.trim()}`
+        : formData.serviceRequired || 'General Inquiry';
+
     const waText =
-      `*🚀 New Client Query Received on Night Owls Studio*\n\n` +
+      `*🚀 New Client Query Received on The Syvorah Ventures*\n\n` +
       `👤 *Client Name:* ${formData.fullName}\n` +
       `📞 *Phone / WhatsApp:* ${formData.phone}\n` +
       `✉️ *Email Address:* ${formData.email}\n` +
       `🏢 *Business / Website:* ${formData.businessName || 'N/A'}\n` +
-      `🛠️ *Service Required:* ${formData.serviceRequired || 'General Inquiry'}\n` +
+      `🛠️ *Service Required:* ${resolvedService}\n` +
       `📝 *Project Overview:* ${formData.message || 'None'}\n` +
       `📅 *Submitted:* ${new Date().toLocaleString()}`;
 
@@ -67,6 +82,7 @@ export default function Contact({ preselectedService }) {
     const stored = JSON.parse(localStorage.getItem('nightowls_enquiries') || '[]');
     stored.unshift({
       ...formData,
+      serviceRequired: resolvedService,
       date: new Date().toISOString()
     });
     localStorage.setItem('nightowls_enquiries', JSON.stringify(stored));
@@ -79,7 +95,7 @@ export default function Contact({ preselectedService }) {
           email: formData.email,
           phone: formData.phone,
           company: formData.businessName || '',
-          service: formData.serviceRequired || 'General Inquiry',
+          service: resolvedService,
           message: formData.message || '',
           status: 'NEW'
         }
@@ -88,7 +104,8 @@ export default function Contact({ preselectedService }) {
       console.warn('Supabase save error:', err);
     }
 
-    // 3. Open WhatsApp with pre-filled message
+    // 3. Open WhatsApp with pre-filled message & record optional anonymized conversion event
+    trackSeoEvent('generate_lead', { service_category: resolvedService });
     const whatsappNum = siteSettings?.whatsapp || FALLBACK_WHATSAPP;
     const whatsappUrl = `https://wa.me/${whatsappNum}?text=${encodeURIComponent(waText)}`;
     window.open(whatsappUrl, '_blank');
@@ -101,6 +118,7 @@ export default function Contact({ preselectedService }) {
         phone: '',
         businessName: '',
         serviceRequired: '',
+        otherService: '',
         message: ''
       });
       setSubmitting(false);
@@ -119,10 +137,10 @@ export default function Contact({ preselectedService }) {
           {/* Contact Details Left */}
           <div className="contact-info-col">
             <div className="section-badge">Get in Touch</div>
-            <h2 className="section-title">
+            <HeadingTag className="section-title">
               Ready to Elevate Your Digital Flagship? <br />
               <span className="highlight-text">Let's Talk Today.</span>
-            </h2>
+            </HeadingTag>
             <p className="section-description">
               Send us an inquiry below or reach out directly on WhatsApp. We analyze your requirements and provide a clear, honest architectural roadmap within 24 hours.
             </p>
@@ -191,7 +209,7 @@ export default function Contact({ preselectedService }) {
           {/* Contact Form Right */}
           <div className="contact-form-col">
             <div className="contact-form-wrapper">
-              <h3 className="form-title">Send Us An Enquiry</h3>
+              <CardHeadingTag className="form-title">Send Us An Enquiry</CardHeadingTag>
               <p className="form-subtitle">Tell us about your project and we'll reply with a clear, fixed quote.</p>
 
               <form id="enquiryForm" className="enquiry-form" onSubmit={handleSubmit}>
@@ -269,6 +287,23 @@ export default function Contact({ preselectedService }) {
                     <option value="Other Consultation">Other Consultation</option>
                   </select>
                 </div>
+
+                {formData.serviceRequired === 'Other Consultation' && (
+                  <div className="form-group form-group-reveal">
+                    <label htmlFor="otherService">
+                      Specify Your Service / Suggestion <span className="required">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="otherService"
+                      name="otherService"
+                      value={formData.otherService}
+                      onChange={handleChange}
+                      placeholder="Please describe the service or suggestion you need..."
+                      required
+                    />
+                  </div>
+                )}
 
                 <div className="form-group">
                   <label htmlFor="message">Project Overview</label>

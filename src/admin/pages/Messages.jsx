@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Mail, Search, Trash2, Archive, CheckCircle, MailOpen, User, X, Plus, ArrowLeft } from 'lucide-react';
+import { Mail, Search, Trash2, Archive, MailOpen, User, X, Plus, ArrowLeft } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 export default function Messages() {
@@ -137,19 +137,19 @@ export default function Messages() {
             <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
               <button 
                 onClick={() => setFilter('ALL')}
-                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', borderRadius: '4px', border: 'none', background: filter === 'ALL' ? 'rgba(255,255,255,0.1)' : 'transparent', color: filter === 'ALL' ? 'white' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
+                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid transparent', background: filter === 'ALL' ? '#1A1A1A' : 'transparent', color: filter === 'ALL' ? '#FFFFFF' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
               >
                 Inbox
               </button>
               <button 
                 onClick={() => setFilter('UNREAD')}
-                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', borderRadius: '4px', border: 'none', background: filter === 'UNREAD' ? 'rgba(255,255,255,0.1)' : 'transparent', color: filter === 'UNREAD' ? 'white' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
+                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid transparent', background: filter === 'UNREAD' ? '#1A1A1A' : 'transparent', color: filter === 'UNREAD' ? '#FFFFFF' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
               >
                 Unread
               </button>
               <button 
                 onClick={() => setFilter('ARCHIVED')}
-                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', borderRadius: '4px', border: 'none', background: filter === 'ARCHIVED' ? 'rgba(255,255,255,0.1)' : 'transparent', color: filter === 'ARCHIVED' ? 'white' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
+                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid transparent', background: filter === 'ARCHIVED' ? '#1A1A1A' : 'transparent', color: filter === 'ARCHIVED' ? '#FFFFFF' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
               >
                 Archive
               </button>
@@ -168,21 +168,21 @@ export default function Messages() {
                   onClick={() => handleOpenMessage(msg)}
                   style={{ 
                     padding: '1rem', 
-                    borderBottom: '1px solid rgba(255,255,255,0.03)',
+                    borderBottom: '1px solid var(--admin-border)',
                     cursor: 'pointer',
-                    background: selectedMessage?.id === msg.id ? 'rgba(255,255,255,0.05)' : msg.status === 'UNREAD' ? 'rgba(245, 158, 11, 0.05)' : 'transparent',
+                    background: selectedMessage?.id === msg.id ? 'var(--admin-surface)' : msg.status === 'UNREAD' ? '#fffbeb' : 'transparent',
                     borderLeft: msg.status === 'UNREAD' ? '3px solid var(--admin-warning)' : '3px solid transparent'
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: msg.status === 'UNREAD' ? 600 : 500, color: 'white', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: msg.status === 'UNREAD' ? 600 : 500, color: 'var(--admin-text-strong)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {msg.sender_email.split('@')[0]}
                     </span>
                     <span style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)', flexShrink: 0, marginLeft: '0.5rem' }}>
                       {new Date(msg.created_at).toLocaleDateString()}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: msg.status === 'UNREAD' ? 'white' : 'var(--admin-text-muted)', fontWeight: msg.status === 'UNREAD' ? 500 : 400, marginBottom: '0.25rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: '0.85rem', color: msg.status === 'UNREAD' ? 'var(--admin-text-strong)' : 'var(--admin-text-secondary)', fontWeight: msg.status === 'UNREAD' ? 600 : 500, marginBottom: '0.25rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {msg.title}
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -227,15 +227,15 @@ export default function Messages() {
                 </div>
 
                 <div>
-                  <h2 style={{ fontSize: '1.25rem', color: 'white', margin: '0 0 0.75rem 0', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                  <h2 style={{ fontSize: '1.25rem', color: 'var(--admin-text-strong)', margin: '0 0 0.75rem 0', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                     {selectedMessage.title}
                   </h2>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', flexShrink: 0 }}>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--admin-bg-secondary)', border: '1px solid var(--admin-border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--admin-text-strong)', flexShrink: 0 }}>
                       <User size={16} />
                     </div>
                     <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                      <div style={{ fontSize: '0.9rem', color: 'white', fontWeight: 500, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                      <div style={{ fontSize: '0.9rem', color: 'var(--admin-text-strong)', fontWeight: 600, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                         {selectedMessage.sender_email}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>
@@ -247,7 +247,7 @@ export default function Messages() {
               </div>
               
               {/* Message Body */}
-              <div style={{ padding: '1.5rem', flex: 1, overflowY: 'auto', color: 'white', lineHeight: '1.6', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+              <div style={{ padding: '1.5rem', flex: 1, overflowY: 'auto', color: 'var(--admin-text)', lineHeight: '1.6', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                 {selectedMessage.body}
               </div>
             </div>
@@ -272,7 +272,7 @@ export default function Messages() {
               <X size={22} />
             </button>
             
-            <h2 style={{ fontSize: '1.25rem', color: 'white', margin: 0 }}>New Team Message</h2>
+            <h2 style={{ fontSize: '1.25rem', color: 'var(--admin-text-strong)', margin: 0 }}>New Team Message</h2>
             
             <form onSubmit={handleSendMessage} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div className="admin-form-group">

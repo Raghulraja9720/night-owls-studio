@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Mail, Trash2, CheckCircle, X, Clock, PlayCircle, Archive } from 'lucide-react';
+import { Search, Mail, Trash2, CheckCircle, X, PlayCircle, Archive } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 export default function Inquiries() {
@@ -83,12 +83,12 @@ export default function Inquiries() {
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'NEW': return { bg: 'rgba(245, 158, 11, 0.1)', color: 'var(--admin-warning)' };
-      case 'CONTACTED': return { bg: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6' };
-      case 'IN_PROGRESS': return { bg: 'rgba(16, 185, 129, 0.1)', color: 'var(--admin-success)' };
-      case 'CONVERTED': return { bg: 'rgba(217, 70, 239, 0.1)', color: '#d946ef' };
-      case 'CLOSED': return { bg: 'rgba(255, 255, 255, 0.1)', color: 'var(--admin-text-muted)' };
-      default: return { bg: 'rgba(255, 255, 255, 0.1)', color: 'var(--admin-text-muted)' };
+      case 'NEW': return { bg: '#fffbeb', color: 'var(--admin-warning)' };
+      case 'CONTACTED': return { bg: 'var(--admin-bg-secondary)', color: 'var(--admin-text-strong)' };
+      case 'IN_PROGRESS': return { bg: '#f0fdf4', color: 'var(--admin-success)' };
+      case 'CONVERTED': return { bg: '#1A1A1A', color: '#FFFFFF' };
+      case 'CLOSED': return { bg: 'var(--admin-bg-secondary)', color: 'var(--admin-text-muted)' };
+      default: return { bg: 'var(--admin-bg-secondary)', color: 'var(--admin-text-muted)' };
     }
   };
 
@@ -218,7 +218,7 @@ export default function Inquiries() {
 
             <div style={{ paddingRight: '2rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
-                <h2 style={{ color: 'white', margin: 0, fontSize: '1.35rem', wordBreak: 'break-word' }}>{selectedInquiry.name}</h2>
+                <h2 style={{ color: 'var(--admin-text-strong)', margin: 0, fontSize: '1.35rem', wordBreak: 'break-word' }}>{selectedInquiry.name}</h2>
                 <span style={{ 
                   padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600,
                   background: getStatusColor(selectedInquiry.status).bg, color: getStatusColor(selectedInquiry.status).color
@@ -234,25 +234,25 @@ export default function Inquiries() {
             <div className="admin-modal-grid">
               <div style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginBottom: '0.25rem' }}>Email Address</span>
-                <a href={`mailto:${selectedInquiry.email}`} style={{ color: 'white', textDecoration: 'none', wordBreak: 'break-all', overflowWrap: 'anywhere' }}>{selectedInquiry.email}</a>
+                <a href={`mailto:${selectedInquiry.email}`} style={{ color: 'var(--admin-text-strong)', fontWeight: 600, textDecoration: 'none', wordBreak: 'break-all', overflowWrap: 'anywhere' }}>{selectedInquiry.email}</a>
               </div>
               <div style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginBottom: '0.25rem' }}>Phone / WhatsApp</span>
-                <span style={{ color: 'white', wordBreak: 'break-word' }}>{selectedInquiry.phone || 'Not provided'}</span>
+                <span style={{ color: 'var(--admin-text-strong)', fontWeight: 600, wordBreak: 'break-word' }}>{selectedInquiry.phone || 'Not provided'}</span>
               </div>
               <div style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginBottom: '0.25rem' }}>Company / Website</span>
-                <span style={{ color: 'white', wordBreak: 'break-word' }}>{selectedInquiry.company || 'Not provided'}</span>
+                <span style={{ color: 'var(--admin-text-strong)', fontWeight: 600, wordBreak: 'break-word' }}>{selectedInquiry.company || 'Not provided'}</span>
               </div>
               <div style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginBottom: '0.25rem' }}>Service Required</span>
-                <span style={{ color: 'white', wordBreak: 'break-word' }}>{selectedInquiry.service}</span>
+                <span style={{ color: 'var(--admin-text-strong)', fontWeight: 600, wordBreak: 'break-word' }}>{selectedInquiry.service}</span>
               </div>
             </div>
 
             <div style={{ minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Project Overview</span>
-              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1.25rem', borderRadius: '8px', color: 'white', lineHeight: '1.6', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+              <div style={{ background: 'var(--admin-bg)', border: '1px solid var(--admin-border)', padding: '1.25rem', borderRadius: '8px', color: 'var(--admin-text-strong)', lineHeight: '1.6', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {selectedInquiry.message || 'No additional details provided.'}
               </div>
             </div>
@@ -275,17 +275,17 @@ export default function Inquiries() {
 
             <div style={{ borderTop: '1px solid var(--admin-border)', paddingTop: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
               {selectedInquiry.status === 'NEW' && (
-                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'CONTACTED')} style={{ color: '#3b82f6', borderColor: 'rgba(59, 130, 246, 0.2)' }}>
+                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'CONTACTED')}>
                   <Mail size={16} /> <span>Mark as Contacted</span>
                 </button>
               )}
               {['NEW', 'CONTACTED'].includes(selectedInquiry.status) && (
-                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'IN_PROGRESS')} style={{ color: 'var(--admin-success)', borderColor: 'rgba(16, 185, 129, 0.2)' }}>
+                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'IN_PROGRESS')} style={{ color: 'var(--admin-success)', borderColor: '#bbf7d0' }}>
                   <PlayCircle size={16} /> <span>Mark In Progress</span>
                 </button>
               )}
               {selectedInquiry.status === 'IN_PROGRESS' && (
-                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'CONVERTED')} style={{ color: '#d946ef', borderColor: 'rgba(217, 70, 239, 0.2)' }}>
+                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'CONVERTED')} style={{ color: 'var(--admin-text-strong)', borderColor: 'var(--admin-border-strong)' }}>
                   <CheckCircle size={16} /> <span>Mark Converted</span>
                 </button>
               )}

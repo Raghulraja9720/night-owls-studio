@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, ArrowRight, Lock, CheckCircle2, Zap, TrendingUp, Sparkles, ExternalLink, Loader2 } from 'lucide-react';
+import { X, ArrowRight, Lock, CheckCircle2, ExternalLink } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const projectsData = {
@@ -259,7 +259,7 @@ export function PolicyModal({ policyType, onClose }) {
             <>
               <h3 className="modal-project-title">Privacy Policy</h3>
               <p className="modal-project-desc">
-                At <strong>Night Owls Studio</strong>, we respect your privacy. We only collect the personal contact details you explicitly provide (such as your name, email, phone number, and business details) when reaching out for service inquiries.
+                At <strong>The Syvorah Ventures</strong>, we respect your privacy. We only collect the personal contact details you explicitly provide (such as your name, email, phone number, and business details) when reaching out for service inquiries.
               </p>
               <p className="modal-project-desc">
                 We never sell, rent, or share your contact information with third-party marketers. Your details are solely used by our core team to respond to your project requirements, coordinate deliverables, and provide client support.

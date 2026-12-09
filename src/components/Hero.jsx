@@ -1,11 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { ArrowUpRight, LayoutGrid, Code2, Target, Sparkles, Check } from 'lucide-react';
+import SilverWaveBackground from './SilverWaveBackground';
+import MetallicLogo3D from './MetallicLogo3D';
+import { trackSeoEvent } from '../lib/analytics';
 
 export default function Hero({ onExploreWorks, onBookConsultation }) {
-  const canvasRef = useRef(null);
-
   const handleConsultationClick = (e) => {
     e.preventDefault();
+    trackSeoEvent('select_content', { content_type: 'cta_book_consultation' });
     if (onBookConsultation) {
       onBookConsultation();
       return;
@@ -18,72 +20,9 @@ export default function Hero({ onExploreWorks, onBookConsultation }) {
     }
   };
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    let stars = [];
-    const starCount = 65;
-    let animationFrameId;
-
-    function resizeCanvas() {
-      if (canvas && canvas.parentElement) {
-        canvas.width = canvas.parentElement.offsetWidth;
-        canvas.height = canvas.parentElement.offsetHeight;
-        createStars();
-      }
-    }
-
-    function createStars() {
-      stars = [];
-      for (let i = 0; i < starCount; i++) {
-        stars.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          radius: Math.random() * 1.5 + 0.5,
-          alpha: Math.random() * 0.7 + 0.3,
-          speed: Math.random() * 0.015 + 0.005,
-          color: Math.random() > 0.3 ? '#ffffff' : '#fbbf24'
-        });
-      }
-    }
-
-    function render() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (let i = 0; i < stars.length; i++) {
-        const star = stars[i];
-        star.alpha += star.speed;
-        if (star.alpha > 0.95 || star.alpha < 0.2) {
-          star.speed = -star.speed;
-        }
-
-        ctx.beginPath();
-        ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-        ctx.fillStyle = star.color;
-        ctx.globalAlpha = Math.max(0, Math.min(1, star.alpha));
-        ctx.fill();
-      }
-
-      animationFrameId = requestAnimationFrame(render);
-    }
-
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-    render();
-
-    return () => {
-      window.removeEventListener('resize', resizeCanvas);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, []);
-
   return (
-    <section id="hero" className="hero-section dark-theme">
-      <canvas ref={canvasRef} id="starfield" className="hero-canvas"></canvas>
-      <div className="hero-glow glow-gold"></div>
-      <div className="hero-glow glow-blue"></div>
+    <section id="hero" className="hero-section syvorah-hero">
+      <SilverWaveBackground variant="hero" />
 
       <div className="container hero-container">
         <div className="hero-content">
@@ -93,8 +32,8 @@ export default function Hero({ onExploreWorks, onBookConsultation }) {
           </div>
 
           <h1 className="hero-headline">
-            Helping Businesses <br />
-            <span className="text-gradient-gold">Grow Online</span>
+            <span className="hero-headline-primary">Helping Businesses</span> <br />
+            <span className="hero-headline-accent">Grow Online</span>
           </h1>
 
           <p className="hero-subline">
@@ -144,11 +83,11 @@ export default function Hero({ onExploreWorks, onBookConsultation }) {
           </div>
         </div>
 
-        {/* Hero Mascot Card */}
+        {/* Hero Brand Showcase Card */}
         <div className="hero-visual">
           <div className="hero-card-frame">
             <div className="hero-card-header">
-              <div className="window-title">nightowls.studio</div>
+              <div className="window-title">THE SYVORAH VENTURES</div>
               <div className="status-indicator">
                 <span className="pulse-core"></span>
                 <span className="status-label">Active</span>
@@ -157,13 +96,7 @@ export default function Hero({ onExploreWorks, onBookConsultation }) {
 
             <div className="hero-card-body">
               <div className="owl-emblem-wrap">
-                <picture style={{ display: 'contents' }}>
-                  <source
-                    type="image/webp"
-                    srcSet="/assets/logo/night-owls-logo-112.webp 1x, /assets/logo/night-owls-logo-224.webp 2x, /assets/logo/night-owls-logo-336.webp 3x"
-                  />
-                  <img src="/assets/logo/night owls logo.png" alt="Night Owls Studio Emblem" className="hero-owl-image" width="112" height="112" loading="eager" fetchPriority="high" decoding="sync" />
-                </picture>
+                <MetallicLogo3D />
               </div>
               <div className="live-activity-box">
                 <div className="activity-row">

@@ -35,11 +35,11 @@ export default function Login() {
         <div className="admin-login-header">
           <div className="admin-login-logo-wrap">
             <picture>
-              <source type="image/webp" srcSet="/assets/logo/night-owls-logo-80.webp 1x, /assets/logo/night-owls-logo-112.webp 2x" />
-              <img src="/assets/logo/night owls logo.png" alt="Night Owls Studio Emblem" className="admin-login-logo-img" width="64" height="64" />
+              <source type="image/webp" srcSet="/assets/logo/syvorah-logo-80.webp 1x, /assets/logo/syvorah-logo-112.webp 2x" />
+              <img src="/assets/logo/syvorah-logo.png" alt="The Syvorah Ventures Emblem" className="admin-login-logo-img" width="64" height="64" />
             </picture>
           </div>
-          <h1 className="admin-login-brand">NIGHT OWLS<span>.</span></h1>
+          <h1 className="admin-login-brand">THE SYVORAH VENTURES</h1>
           <p className="admin-login-subtitle">Sign in to Admin CMS</p>
         </div>
 
@@ -54,7 +54,7 @@ export default function Login() {
               className="admin-input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@nightowls.com"
+              placeholder="Enter admin email"
               required
             />
           </div>

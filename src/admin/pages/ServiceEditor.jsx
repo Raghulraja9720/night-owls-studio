@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon } from 'lucide-react';
+import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 export default function ServiceEditor() {
@@ -167,8 +167,8 @@ export default function ServiceEditor() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                   {(formData.features || []).map((feature, i) => (
                     <div key={i} style={{ 
-                      background: 'rgba(255,255,255,0.05)', border: '1px solid var(--admin-border)', 
-                      padding: '0.5rem 0.75rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '0.5rem'
+                      background: 'var(--admin-bg)', border: '1px solid var(--admin-border)', 
+                      padding: '0.5rem 0.75rem', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem'
                     }}>
                       <span>{feature}</span>
                       <button onClick={() => removeFeature(i)} style={{ background: 'none', border: 'none', color: 'var(--admin-danger)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>&times;</button>

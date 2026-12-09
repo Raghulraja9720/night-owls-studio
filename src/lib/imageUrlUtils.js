@@ -1,5 +1,5 @@
 /**
- * Image URL utilities and validation for Night Owls Studio
+ * Image URL utilities and validation for The Syvorah Ventures
  * Supports Supabase Storage, Unsplash, Cloudinary, ImgBB, Imgur, CDNs, and arbitrary external image hosts.
  * URL-Only Image Management Specification:
  * - Accepts any valid HTTP/HTTPS URL
@@ -286,3 +286,44 @@ export function validateGalleryUrls(input) {
  * Returns a fallback placeholder if the provided URL is empty or broken.
  */
 export const DEFAULT_PROJECT_PLACEHOLDER = '/assets/images/sai-indirabala.png';
+
+const LOCAL_WEBP_VARIANTS = {
+  '/assets/images/raghulraja.jpg': [
+    ['/assets/images/raghulraja-140.webp', 140],
+    ['/assets/images/raghulraja-264.webp', 264]
+  ],
+  '/assets/images/rithanya.jpg': [
+    ['/assets/images/rithanya-140.webp', 140],
+    ['/assets/images/rithanya-264.webp', 264]
+  ],
+  '/assets/images/shivaranjani.jpg': [
+    ['/assets/images/shivaranjani-140.webp', 140],
+    ['/assets/images/shivaranjani-264.webp', 264]
+  ],
+  '/assets/images/sivamanikandan.jpg': [
+    ['/assets/images/sivamanikandan-140.webp', 140],
+    ['/assets/images/sivamanikandan-264.webp', 264]
+  ],
+  '/assets/images/sarathy-v2.jpg': [
+    ['/assets/images/sarathy-v2-140.webp', 140],
+    ['/assets/images/sarathy-v2-264.webp', 264]
+  ],
+  '/assets/images/sai-indirabala.png': [
+    ['/assets/images/sai-indirabala-480.webp', 480],
+    ['/assets/images/sai-indirabala-768.webp', 768],
+    ['/assets/images/sai-indirabala-1024.webp', 1024],
+    ['/assets/images/sai-indirabala-1536.webp', 1536]
+  ]
+};
+
+/**
+ * Maps known local portfolio/team image paths to pre-generated WebP srcSet
+ * strings without altering stored database URLs.
+ */
+export function getResponsiveWebpSrcSet(url) {
+  if (!url || typeof url !== 'string') return null;
+  const cleanPath = url.split('?')[0];
+  const variants = LOCAL_WEBP_VARIANTS[cleanPath];
+  if (!variants) return null;
+  return variants.map(([src, width]) => `${src} ${width}w`).join(', ');
+}

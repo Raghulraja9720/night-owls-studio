@@ -17,7 +17,7 @@ export default function CtaBanner({ onBookConsultation }) {
   };
 
   return (
-    <section id="cta-banner" className="cta-banner-section dark-theme">
+    <section id="cta-banner" className="cta-banner-section">
       <div className="container">
         <div className="cta-banner-card">
           <h2 className="cta-headline">Let's Build Something That Actually Converts.</h2>
@@ -27,14 +27,14 @@ export default function CtaBanner({ onBookConsultation }) {
           <div className="cta-btn-group">
             <a
               href="#contact"
-              className="btn btn-primary btn-lg glow-btn"
+              className="btn btn-white btn-lg"
               onClick={handleConsultationClick}
               aria-label="Book Free Consultation"
             >
               <span>Book Free Consultation</span>
               <ArrowRight size={18} />
             </a>
-            <a href="tel:8531807705" className="btn btn-secondary btn-lg">
+            <a href="tel:8531807705" className="btn btn-secondary-dark btn-lg">
               <Phone size={18} />
               <span>Call Us Directly</span>
             </a>

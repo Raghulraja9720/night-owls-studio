@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Sparkles, MessageCircle, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import Portfolio from './Portfolio';
+import SilverWaveBackground from './SilverWaveBackground';
 
 export default function WorksPage({ onSelectProject, onRequestProject, onBackHome, onBackToProcess }) {
   const [activeTab, setActiveTab] = useState(() => {
@@ -33,8 +34,9 @@ export default function WorksPage({ onSelectProject, onRequestProject, onBackHom
     <div className="works-page">
       {/* Works Page Header */}
       {activeTab === 'website' && (
-      <section className="works-page-hero dark-theme">
-        <div className="container">
+      <section className="works-page-hero">
+        <SilverWaveBackground variant="works-web" />
+        <div className="container" style={{ position: 'relative', zIndex: 2 }}>
           <div className="works-breadcrumb">
             <button
               type="button"
@@ -50,32 +52,32 @@ export default function WorksPage({ onSelectProject, onRequestProject, onBackHom
           </div>
 
           <div className="works-hero-content text-center">
-            <div className="section-badge badge-dark">
+            <div className="section-badge">
               <Sparkles size={13} style={{ marginRight: '6px' }} />
               <span>Client Works &amp; Case Studies</span>
             </div>
 
             <h1 className="works-page-headline">
               Engineered Digital Flagships &amp; <br />
-              <span className="text-gradient-gold">High-Conversion Web Systems</span>
+              <span className="text-gradient-metallic">High-Conversion Web Systems</span>
             </h1>
 
-            <p className="hero-subline max-w-2xl mx-auto">
+            <p className="works-hero-subline max-w-2xl mx-auto">
               Explore our portfolio of custom-architected websites, web applications, and landing pages designed to load instantly, command authority, and turn visitors into paying clients.
             </p>
 
             {/* Quick Benchmark Pills */}
             <div className="works-benchmarks-strip">
               <div className="benchmark-pill">
-                <Zap size={14} className="text-gold" />
+                <Zap size={14} className="text-graphite" />
                 <span>Sub-Second First Paint</span>
               </div>
               <div className="benchmark-pill">
-                <ShieldCheck size={14} className="text-gold" />
+                <ShieldCheck size={14} className="text-graphite" />
                 <span>Zero-Bloat React Architecture</span>
               </div>
               <div className="benchmark-pill">
-                <Sparkles size={14} className="text-gold" />
+                <Sparkles size={14} className="text-graphite" />
                 <span>Bespoke Design Systems</span>
               </div>
             </div>
@@ -85,8 +87,9 @@ export default function WorksPage({ onSelectProject, onRequestProject, onBackHom
       )}
 
       {activeTab === 'metaAds' && (
-      <section className="works-page-hero dark-theme">
-        <div className="container">
+      <section className="works-page-hero">
+        <SilverWaveBackground variant="works-meta" />
+        <div className="container" style={{ position: 'relative', zIndex: 2 }}>
           <div className="works-breadcrumb" style={{ paddingTop: '2rem' }}>
             <button
               type="button"
@@ -102,17 +105,17 @@ export default function WorksPage({ onSelectProject, onRequestProject, onBackHom
           </div>
 
           <div className="works-hero-content text-center">
-            <div className="section-badge badge-dark">
+            <div className="section-badge">
               <Sparkles size={13} style={{ marginRight: '6px' }} />
               <span>Digital Advertising</span>
             </div>
 
             <h1 className="works-page-headline">
               High-Converting <br />
-              <span className="text-gradient-gold">Meta Ads Creatives</span>
+              <span className="text-gradient-metallic">Meta Ads Creatives</span>
             </h1>
 
-            <p className="hero-subline max-w-2xl mx-auto">
+            <p className="works-hero-subline max-w-2xl mx-auto">
               Explore our gallery of engaging Facebook and Instagram advertising videos designed to capture attention and drive conversions.
             </p>
           </div>
@@ -130,7 +133,7 @@ export default function WorksPage({ onSelectProject, onRequestProject, onBackHom
       />
 
       {/* Works Page Bottom CTA */}
-      <section className="works-bottom-cta dark-theme">
+      <section className="works-bottom-cta">
         <div className="container">
           <div className="works-cta-card">
             <div className="works-cta-text">
@@ -144,7 +147,7 @@ export default function WorksPage({ onSelectProject, onRequestProject, onBackHom
             <div className="works-cta-actions">
               <button
                 type="button"
-                className="btn btn-primary btn-lg glow-btn"
+                className="btn btn-white btn-lg"
                 onClick={() => onRequestProject('Website Development')}
               >
                 <span>Book Free Consultation</span>
@@ -155,7 +158,7 @@ export default function WorksPage({ onSelectProject, onRequestProject, onBackHom
                 href="https://wa.me/918531807705?text=Hello%20Night%20Owls%20Studio,%20I%20saw%20your%20works%20and%20want%20to%20discuss%20a%20project."
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-secondary btn-lg"
+                className="btn btn-secondary-dark btn-lg"
               >
                 <MessageCircle size={18} />
                 <span>Chat on WhatsApp</span>

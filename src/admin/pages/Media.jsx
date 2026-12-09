@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Link2, Copy, Check, ExternalLink, AlertTriangle, AlertCircle, Info,
+  Link2, Copy, Check, AlertTriangle, AlertCircle, Info,
   Search, Image as ImageIcon, RefreshCw, Trash2, Plus, Database,
   Sparkles, Upload, Loader2, ArrowUpRight, CheckCircle2, ShieldAlert
 } from 'lucide-react';
@@ -293,8 +293,9 @@ export default function Media() {
 
       {/* CRITICAL LIMITATION NOTICE CALLOUT */}
       <div style={{
-        background: 'rgba(59, 130, 246, 0.08)',
-        border: '1px solid rgba(59, 130, 246, 0.25)',
+        background: 'var(--admin-surface)',
+        border: '1px solid var(--admin-border-strong)',
+        borderLeft: '4px solid #1A1A1A',
         borderRadius: '10px',
         padding: '1rem 1.25rem',
         marginBottom: '1.75rem',
@@ -302,9 +303,9 @@ export default function Media() {
         gap: '0.85rem',
         alignItems: 'flex-start'
       }}>
-        <Info size={22} style={{ color: '#60a5fa', flexShrink: 0, marginTop: '2px' }} />
-        <div style={{ fontSize: '0.85rem', lineHeight: 1.5, color: '#e2e8f0' }}>
-          <strong style={{ color: '#93c5fd', display: 'block', marginBottom: '0.25rem', fontSize: '0.9rem' }}>
+        <Info size={22} style={{ color: 'var(--admin-text-strong)', flexShrink: 0, marginTop: '2px' }} />
+        <div style={{ fontSize: '0.85rem', lineHeight: 1.5, color: 'var(--admin-text-secondary)' }}>
+          <strong style={{ color: 'var(--admin-text-strong)', display: 'block', marginBottom: '0.25rem', fontSize: '0.9rem' }}>
             Important Note on Local Files &amp; Screenshots:
           </strong>
           A URL-only workflow requires an accessible public URL. If an image exists only on your local computer or phone (such as a local screenshot), website visitors cannot view it until it has been hosted on a public image host (e.g., Unsplash, Cloudinary, ImgBB, PostImages, or your own CDN). Once hosted, simply paste its public URL here.
@@ -327,7 +328,7 @@ export default function Media() {
             background: 'none',
             border: 'none',
             borderBottom: activeTab === 'url-manager' ? '2px solid var(--admin-accent)' : '2px solid transparent',
-            color: activeTab === 'url-manager' ? 'white' : 'var(--admin-text-muted)',
+            color: activeTab === 'url-manager' ? 'var(--admin-text-strong)' : 'var(--admin-text-muted)',
             fontWeight: 600,
             fontSize: '0.9rem',
             cursor: 'pointer',
@@ -349,7 +350,7 @@ export default function Media() {
             background: 'none',
             border: 'none',
             borderBottom: activeTab === 'db-inspector' ? '2px solid var(--admin-accent)' : '2px solid transparent',
-            color: activeTab === 'db-inspector' ? 'white' : 'var(--admin-text-muted)',
+            color: activeTab === 'db-inspector' ? 'var(--admin-text-strong)' : 'var(--admin-text-muted)',
             fontWeight: 600,
             fontSize: '0.9rem',
             cursor: 'pointer',
@@ -363,10 +364,11 @@ export default function Media() {
           <span>Active Database Images</span>
           {dbImages.length > 0 && (
             <span style={{
-              background: 'rgba(255,255,255,0.1)',
+              background: 'var(--admin-bg-secondary)',
               padding: '0.1rem 0.45rem',
               borderRadius: '10px',
-              fontSize: '0.75rem'
+              fontSize: '0.75rem',
+              color: 'var(--admin-text-strong)'
             }}>
               {dbImages.length}
             </span>
@@ -381,7 +383,7 @@ export default function Media() {
             background: 'none',
             border: 'none',
             borderBottom: activeTab === 'storage' ? '2px solid var(--admin-accent)' : '2px solid transparent',
-            color: activeTab === 'storage' ? 'white' : 'var(--admin-text-muted)',
+            color: activeTab === 'storage' ? 'var(--admin-text-strong)' : 'var(--admin-text-muted)',
             fontWeight: 600,
             fontSize: '0.9rem',
             cursor: 'pointer',
@@ -401,7 +403,7 @@ export default function Media() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           {/* Card: URL Validator & Quick Preview */}
           <div className="admin-card" style={{ padding: '1.75rem' }}>
-            <h2 style={{ fontSize: '1.2rem', color: 'white', margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <h2 style={{ fontSize: '1.2rem', color: 'var(--admin-text-strong)', margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Link2 size={18} style={{ color: 'var(--admin-accent)' }} />
               <span>Inspect &amp; Test Any Public Image URL</span>
             </h2>
@@ -453,7 +455,7 @@ export default function Media() {
               {/* Real-time Validation & Share Link Diagnostics */}
               {testUrl && (
                 <div style={{
-                  background: 'rgba(255,255,255,0.02)',
+                  background: 'var(--admin-bg)',
                   border: '1px solid var(--admin-border)',
                   borderRadius: '8px',
                   padding: '1rem',
@@ -462,12 +464,12 @@ export default function Media() {
                   gap: '0.75rem'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>URL Syntax:</span>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--admin-text-secondary)' }}>URL Syntax:</span>
                     {activeValidation?.isValid ? (
                       <span style={{
                         display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
                         fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderRadius: '4px',
-                        background: 'rgba(16, 185, 129, 0.15)', color: '#34d399', fontWeight: 600
+                        background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', fontWeight: 600
                       }}>
                         <CheckCircle2 size={12} /> Valid RFC Syntax
                       </span>
@@ -475,7 +477,7 @@ export default function Media() {
                       <span style={{
                         display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
                         fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderRadius: '4px',
-                        background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', fontWeight: 600
+                        background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', fontWeight: 600
                       }}>
                         <AlertCircle size={12} /> {activeValidation?.error}
                       </span>
@@ -483,8 +485,8 @@ export default function Media() {
 
                     {/* HTTPS vs Image Reminder Badge */}
                     <span style={{
-                      fontSize: '0.72rem', color: '#94a3b8',
-                      background: 'rgba(255,255,255,0.04)', padding: '0.15rem 0.5rem', borderRadius: '4px'
+                      fontSize: '0.72rem', color: 'var(--admin-text-secondary)',
+                      background: 'var(--admin-bg-secondary)', padding: '0.15rem 0.5rem', borderRadius: '4px'
                     }}>
                       Host: {(() => {
                         try { return new URL(testUrl).hostname; } catch { return 'unknown'; }
@@ -495,18 +497,18 @@ export default function Media() {
                   {/* Share page warning if detected */}
                   {activeShareCheck?.isSharePage && (
                     <div style={{
-                      background: 'rgba(234, 88, 12, 0.12)',
-                      border: '1px solid rgba(234, 88, 12, 0.35)',
+                      background: '#fffbeb',
+                      border: '1px solid #fde68a',
                       borderRadius: '6px',
                       padding: '0.65rem 0.85rem',
                       fontSize: '0.8rem',
-                      color: '#fb923c'
+                      color: '#b45309'
                     }}>
                       <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.2rem' }}>
                         <AlertTriangle size={14} />
                         <span>Share Page Link Detected ({activeShareCheck.service})</span>
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: '#fed7aa', lineHeight: 1.4 }}>
+                      <div style={{ fontSize: '0.75rem', color: '#92400e', lineHeight: 1.4 }}>
                         {activeShareCheck.advice} Web browsers require direct image byte streams, not HTML pages.
                       </div>
                       {activeShareCheck.directUrlSuggestion && (
@@ -594,7 +596,7 @@ export default function Media() {
           <div className="admin-card" style={{ padding: '1.75rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
-                <h2 style={{ fontSize: '1.15rem', color: 'white', margin: 0 }}>
+                <h2 style={{ fontSize: '1.15rem', color: 'var(--admin-text-strong)', margin: 0 }}>
                   Quick-Reference Image Library ({managedUrls.length})
                 </h2>
                 <p style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', margin: '0.2rem 0 0 0' }}>
@@ -612,15 +614,15 @@ export default function Media() {
                 <div
                   key={item.id}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.02)',
+                    background: 'var(--admin-bg)',
                     border: '1px solid var(--admin-border)',
-                    borderRadius: '8px',
+                    borderRadius: '10px',
                     overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column'
                   }}
                 >
-                  <div style={{ height: '160px', width: '100%', background: '#0a101f', position: 'relative' }}>
+                  <div style={{ height: '160px', width: '100%', background: 'var(--admin-bg-secondary)', position: 'relative' }}>
                     <img
                       src={item.url}
                       alt={item.title}
@@ -638,10 +640,10 @@ export default function Media() {
                         type="button"
                         onClick={() => copyToClipboard(item.url, item.id)}
                         className="admin-btn-secondary"
-                        style={{ padding: '0.35rem 0.55rem', fontSize: '0.75rem', minHeight: '28px', background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
+                        style={{ padding: '0.35rem 0.55rem', fontSize: '0.75rem', minHeight: '28px', background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(4px)' }}
                         title="Copy image URL"
                       >
-                        {copiedKey === item.id ? <Check size={13} style={{ color: '#10b981' }} /> : <Copy size={13} />}
+                        {copiedKey === item.id ? <Check size={13} style={{ color: '#15803d' }} /> : <Copy size={13} />}
                         <span>{copiedKey === item.id ? 'Copied' : 'Copy'}</span>
                       </button>
                       <button
@@ -649,7 +651,7 @@ export default function Media() {
                         onClick={() => handleRemoveManagedUrl(item.id)}
                         aria-label={`Remove ${item.title}`}
                         style={{
-                          background: 'rgba(239, 68, 68, 0.75)', border: 'none', color: 'white',
+                          background: 'rgba(220, 38, 38, 0.85)', border: 'none', color: 'white',
                           padding: '0.35rem', borderRadius: '4px', cursor: 'pointer', backdropFilter: 'blur(4px)'
                         }}
                         title="Remove from saved list"
@@ -659,15 +661,15 @@ export default function Media() {
                     </div>
                     <div style={{
                       position: 'absolute', bottom: '0.5rem', left: '0.5rem',
-                      background: 'rgba(0, 0, 0, 0.65)', backdropFilter: 'blur(4px)',
-                      color: '#fbbf24', fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 500
+                      background: 'rgba(26, 26, 26, 0.82)', backdropFilter: 'blur(4px)',
+                      color: '#FFFFFF', fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 500
                     }}>
                       {item.category}
                     </div>
                   </div>
 
                   <div style={{ padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1 }}>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'white', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--admin-text-strong)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {item.title}
                     </div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--admin-text-muted)', wordBreak: 'break-all', fontFamily: 'monospace' }}>
@@ -678,7 +680,7 @@ export default function Media() {
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ fontSize: '0.75rem', color: 'var(--admin-accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                        style={{ fontSize: '0.75rem', color: 'var(--admin-text-strong)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
                       >
                         <span>Open directly</span>
                         <ArrowUpRight size={12} />
@@ -689,7 +691,7 @@ export default function Media() {
                           setTestUrl(item.url);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline' }}
+                        style={{ background: 'none', border: 'none', color: 'var(--admin-text-secondary)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline' }}
                       >
                         Inspect in Tester
                       </button>
@@ -701,36 +703,36 @@ export default function Media() {
           </div>
 
           {/* Educational Best Practices Panel */}
-          <div className="admin-card" style={{ padding: '1.75rem', background: 'rgba(255,255,255,0.015)' }}>
-            <h3 style={{ fontSize: '1.05rem', color: 'white', margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <ShieldAlert size={18} style={{ color: '#fbbf24' }} />
+          <div className="admin-card" style={{ padding: '1.75rem' }}>
+            <h3 style={{ fontSize: '1.05rem', color: 'var(--admin-text-strong)', margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <ShieldAlert size={18} style={{ color: 'var(--admin-text-strong)' }} />
               <span>URL-Only Image Management Guidelines</span>
             </h3>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem', fontSize: '0.84rem', color: '#cbd5e1', lineHeight: 1.6 }}>
-              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
-                <strong style={{ color: 'white', display: 'block', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem', fontSize: '0.84rem', color: 'var(--admin-text-secondary)', lineHeight: 1.6 }}>
+              <div style={{ background: 'var(--admin-bg)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
+                <strong style={{ color: 'var(--admin-text-strong)', display: 'block', marginBottom: '0.35rem' }}>
                   1. Direct Image Streams vs Webpages
                 </strong>
                 HTML `&lt;img&gt;` tags require raw image data (JPEG, PNG, WebP, SVG, AVIF). Webpage share links (e.g. Google Drive `/view`, Dropbox previews, Pinterest pins, Imgur albums) return full HTML websites and will fail to render as images. Always copy the direct image link (e.g., right-click image &rarr; "Copy Image Address").
               </div>
 
-              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
-                <strong style={{ color: 'white', display: 'block', marginBottom: '0.35rem' }}>
+              <div style={{ background: 'var(--admin-bg)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
+                <strong style={{ color: 'var(--admin-text-strong)', display: 'block', marginBottom: '0.35rem' }}>
                   2. Never Assume HTTPS Guarantees an Image
                 </strong>
                 Just because a link begins with `https://` does not mean it points to a valid image file. It could return a 404 page, an error JSON, or require login cookies. The live preview verifies that the image decodes properly in the browser.
               </div>
 
-              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
-                <strong style={{ color: 'white', display: 'block', marginBottom: '0.35rem' }}>
+              <div style={{ background: 'var(--admin-bg)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
+                <strong style={{ color: 'var(--admin-text-strong)', display: 'block', marginBottom: '0.35rem' }}>
                   3. Query Parameters &amp; Signed URLs
                 </strong>
                 URLs with query strings (e.g., `?w=1600&auto=format` on Unsplash) or signed access tokens are fully supported. The database stores the complete, original URL string without altering or truncating it.
               </div>
 
-              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
-                <strong style={{ color: 'white', display: 'block', marginBottom: '0.35rem' }}>
+              <div style={{ background: 'var(--admin-bg)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
+                <strong style={{ color: 'var(--admin-text-strong)', display: 'block', marginBottom: '0.35rem' }}>
                   4. Zero Local Storage Overhead
                 </strong>
                 Images hosted on reliable external hosts or CDNs do not consume GitHub repository space, disk storage, or database blob quotas. The database stores only the URL text pointer.
@@ -745,7 +747,7 @@ export default function Media() {
         <div className="admin-card" style={{ padding: '1.75rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
-              <h2 style={{ fontSize: '1.2rem', color: 'white', margin: 0 }}>
+              <h2 style={{ fontSize: '1.2rem', color: 'var(--admin-text-strong)', margin: 0 }}>
                 Active Site Images from Supabase Database
               </h2>
               <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-muted)', margin: '0.25rem 0 0 0' }}>
@@ -786,7 +788,7 @@ export default function Media() {
           ) : filteredDbImages.length === 0 ? (
             <div style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--admin-text-muted)' }}>
               <Database size={40} style={{ opacity: 0.25, margin: '0 auto 0.75rem auto' }} />
-              <p style={{ color: 'white', fontWeight: 500, marginBottom: '0.25rem' }}>No database images matched</p>
+              <p style={{ color: 'var(--admin-text-strong)', fontWeight: 500, marginBottom: '0.25rem' }}>No database images matched</p>
               <p style={{ fontSize: '0.85rem' }}>Add cover images or gallery images in the Projects CMS editor.</p>
             </div>
           ) : (
@@ -799,15 +801,15 @@ export default function Media() {
                 <div
                   key={item.id}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.02)',
+                    background: 'var(--admin-bg)',
                     border: '1px solid var(--admin-border)',
-                    borderRadius: '8px',
+                    borderRadius: '10px',
                     overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column'
                   }}
                 >
-                  <div style={{ height: '170px', width: '100%', background: '#0a101f', position: 'relative' }}>
+                  <div style={{ height: '170px', width: '100%', background: 'var(--admin-bg-secondary)', position: 'relative' }}>
                     <img
                       src={item.url}
                       alt={item.source}
@@ -825,24 +827,24 @@ export default function Media() {
                         type="button"
                         onClick={() => copyToClipboard(item.url, item.id)}
                         className="admin-btn-secondary"
-                        style={{ padding: '0.35rem 0.55rem', fontSize: '0.75rem', minHeight: '28px', background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
+                        style={{ padding: '0.35rem 0.55rem', fontSize: '0.75rem', minHeight: '28px', background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(4px)' }}
                         title="Copy image URL"
                       >
-                        {copiedKey === item.id ? <Check size={13} style={{ color: '#10b981' }} /> : <Copy size={13} />}
+                        {copiedKey === item.id ? <Check size={13} style={{ color: '#15803d' }} /> : <Copy size={13} />}
                         <span>{copiedKey === item.id ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
                     <div style={{
                       position: 'absolute', bottom: '0.5rem', left: '0.5rem',
-                      background: 'rgba(0, 0, 0, 0.75)', backdropFilter: 'blur(4px)',
-                      color: '#fbbf24', fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 600
+                      background: 'rgba(26, 26, 26, 0.82)', backdropFilter: 'blur(4px)',
+                      color: '#FFFFFF', fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 600
                     }}>
                       {item.type}
                     </div>
                   </div>
 
                   <div style={{ padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1 }}>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'white' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--admin-text-strong)' }}>
                       {item.source}
                     </div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--admin-text-muted)', wordBreak: 'break-all', fontFamily: 'monospace' }}>
@@ -852,7 +854,7 @@ export default function Media() {
                       {item.projectId ? (
                         <Link
                           to={`/admin/work/${item.projectId}`}
-                          style={{ fontSize: '0.78rem', color: 'var(--admin-accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                          style={{ fontSize: '0.78rem', color: 'var(--admin-text-strong)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
                         >
                           <span>Edit Project</span>
                           <ArrowUpRight size={13} />
@@ -864,7 +866,7 @@ export default function Media() {
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ fontSize: '0.75rem', color: '#94a3b8', textDecoration: 'none' }}
+                        style={{ fontSize: '0.75rem', color: 'var(--admin-text-secondary)', textDecoration: 'underline' }}
                       >
                         Test Link
                       </a>
@@ -882,7 +884,7 @@ export default function Media() {
         <div className="admin-card" style={{ padding: '1.75rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
-              <h2 style={{ fontSize: '1.2rem', color: 'white', margin: 0 }}>
+              <h2 style={{ fontSize: '1.2rem', color: 'var(--admin-text-strong)', margin: 0 }}>
                 Supabase Storage Files (Optional)
               </h2>
               <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-muted)', margin: '0.25rem 0 0 0' }}>
@@ -929,7 +931,7 @@ export default function Media() {
           ) : storageFiles.length === 0 ? (
             <div style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--admin-text-muted)' }}>
               <ImageIcon size={44} style={{ opacity: 0.25, margin: '0 auto 0.75rem auto' }} />
-              <p style={{ color: 'white', fontWeight: 500, marginBottom: '0.25rem' }}>No bucket files found</p>
+              <p style={{ color: 'var(--admin-text-strong)', fontWeight: 500, marginBottom: '0.25rem' }}>No bucket files found</p>
               <p style={{ fontSize: '0.85rem' }}>
                 Storage bucket is empty or not configured. You can use the URL-only manager without any storage bucket.
               </p>
@@ -944,15 +946,15 @@ export default function Media() {
                 <div
                   key={file.id}
                   style={{
-                    background: 'rgba(255,255,255,0.02)',
+                    background: 'var(--admin-bg)',
                     border: '1px solid var(--admin-border)',
-                    borderRadius: '8px',
+                    borderRadius: '10px',
                     overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column'
                   }}
                 >
-                  <div style={{ height: '160px', width: '100%', background: '#0a101f', position: 'relative' }}>
+                  <div style={{ height: '160px', width: '100%', background: 'var(--admin-bg-secondary)', position: 'relative' }}>
                     <img
                       src={file.publicUrl}
                       alt={file.name}
@@ -970,16 +972,16 @@ export default function Media() {
                         type="button"
                         onClick={() => copyToClipboard(file.publicUrl, file.id)}
                         className="admin-btn-secondary"
-                        style={{ padding: '0.35rem 0.55rem', fontSize: '0.75rem', minHeight: '28px', background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
+                        style={{ padding: '0.35rem 0.55rem', fontSize: '0.75rem', minHeight: '28px', background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(4px)' }}
                         title="Copy public URL"
                       >
-                        {copiedKey === file.id ? <Check size={13} style={{ color: '#10b981' }} /> : <Copy size={13} />}
+                        {copiedKey === file.id ? <Check size={13} style={{ color: '#15803d' }} /> : <Copy size={13} />}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteStorageFile(file)}
                         style={{
-                          background: 'rgba(239, 68, 68, 0.8)', border: 'none', color: 'white',
+                          background: 'rgba(220, 38, 38, 0.85)', border: 'none', color: 'white',
                           padding: '0.35rem', borderRadius: '4px', cursor: 'pointer', backdropFilter: 'blur(4px)'
                         }}
                         title="Delete file"
@@ -989,7 +991,7 @@ export default function Media() {
                     </div>
                   </div>
                   <div style={{ padding: '0.75rem', fontSize: '0.82rem' }}>
-                    <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 500, color: 'white', marginBottom: '0.2rem' }} title={file.name}>
+                    <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600, color: 'var(--admin-text-strong)', marginBottom: '0.2rem' }} title={file.name}>
                       {file.name}
                     </div>
                     <div style={{ color: 'var(--admin-text-muted)', fontSize: '0.75rem' }}>

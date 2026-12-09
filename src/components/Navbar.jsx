@@ -12,25 +12,37 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
       return;
     }
 
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 40);
+    const sectionIds = ['hero', 'about', 'services', 'why-us', 'process', 'team', 'guarantee', 'contact'];
+    let rafId = null;
 
-      const sections = ['hero', 'about', 'services', 'why-us', 'process', 'team', 'guarantee', 'contact'];
-      for (const id of sections) {
+    const updateNavOnScroll = () => {
+      rafId = null;
+      const isScrolled = window.scrollY > 40;
+      setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
+
+      for (const id of sectionIds) {
         const el = document.getElementById(id);
         if (el) {
           const rect = el.getBoundingClientRect();
           if (rect.top <= 140 && rect.bottom >= 140) {
-            setActiveSection(id);
+            setActiveSection((prev) => (prev === id ? prev : id));
             break;
           }
         }
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateNavOnScroll);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    updateNavOnScroll();
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
   }, [currentPage]);
 
   const closeDrawer = () => setDrawerOpen(false);
@@ -50,21 +62,22 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
           <a
             href="/"
             className="brand-logo"
-            aria-label="Night Owls Studio Home"
+            aria-label="The Syvorah Ventures Home"
             onClick={(e) => handleNavClick(e, 'home', 'hero')}
           >
             <div className="logo-image-wrap">
               <picture style={{ display: 'contents' }}>
                 <source
                   type="image/webp"
-                  srcSet="/assets/logo/night-owls-logo-40.webp 1x, /assets/logo/night-owls-logo-80.webp 2x"
+                  srcSet="/assets/logo/syvorah-logo-40.webp 1x, /assets/logo/syvorah-logo-80.webp 2x"
                 />
-                <img src="/assets/logo/night owls logo.png" alt="Night Owls Studio Logo" className="nav-logo-img" width="40" height="40" loading="eager" fetchPriority="high" decoding="async" />
+                <img src="/assets/logo/syvorah-logo.png" alt="The Syvorah Ventures Logo" className="nav-logo-img" width="40" height="40" loading="eager" fetchPriority="high" decoding="async" />
               </picture>
             </div>
             <div className="brand-text">
-              <span className="brand-title">Night Owls</span>
-              <span className="brand-tag">Studio</span>
+              <span className="brand-overline">The</span>
+              <span className="brand-title">SYVORAH</span>
+              <span className="brand-tag">Ventures</span>
             </div>
           </a>
 
@@ -182,14 +195,15 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
               <picture style={{ display: 'contents' }}>
                 <source
                   type="image/webp"
-                  srcSet="/assets/logo/night-owls-logo-40.webp 1x, /assets/logo/night-owls-logo-80.webp 2x"
+                  srcSet="/assets/logo/syvorah-logo-40.webp 1x, /assets/logo/syvorah-logo-80.webp 2x"
                 />
-                <img src="/assets/logo/night owls logo.png" alt="Night Owls Studio Logo" className="nav-logo-img" width="40" height="40" loading="lazy" decoding="async" />
+                <img src="/assets/logo/syvorah-logo.png" alt="The Syvorah Ventures Logo" className="nav-logo-img" width="40" height="40" loading="lazy" decoding="async" />
               </picture>
             </div>
             <div className="brand-text">
-              <span className="brand-title">Night Owls</span>
-              <span className="brand-tag">Studio</span>
+              <span className="brand-overline">The</span>
+              <span className="brand-title">SYVORAH</span>
+              <span className="brand-tag">Ventures</span>
             </div>
           </div>
           <button className="drawer-close" id="drawer-close" aria-label="Close Menu" onClick={closeDrawer}>

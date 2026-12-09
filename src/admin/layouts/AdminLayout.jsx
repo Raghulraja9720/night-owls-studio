@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Briefcase, 
@@ -37,6 +37,7 @@ export default function AdminLayout({ session }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [newInquiriesCount, setNewInquiriesCount] = useState(0);
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     fetchNewInquiriesCount();
@@ -82,11 +83,11 @@ export default function AdminLayout({ session }) {
           <div className="admin-brand-wrap">
             <div className="admin-logo-circle">
               <picture>
-                <source type="image/webp" srcSet="/assets/logo/night-owls-logo-40.webp 1x, /assets/logo/night-owls-logo-80.webp 2x" />
-                <img src="/assets/logo/night owls logo.png" alt="Night Owls Studio Logo" className="admin-logo-img" width="36" height="36" />
+                <source type="image/webp" srcSet="/assets/logo/syvorah-logo-40.webp 1x, /assets/logo/syvorah-logo-80.webp 2x" />
+                <img src="/assets/logo/syvorah-logo.png" alt="The Syvorah Ventures Logo" className="admin-logo-img" width="36" height="36" />
               </picture>
             </div>
-            <h2 className="admin-brand">NIGHT OWLS<span>.</span></h2>
+            <h2 className="admin-brand">SYVORAH<span>Ventures</span></h2>
           </div>
           <button 
             className="admin-close-sidebar" 
@@ -142,9 +143,9 @@ export default function AdminLayout({ session }) {
             </button>
             <div className="admin-topbar-mobile-brand">
               <div className="admin-logo-circle admin-logo-circle-sm">
-                <img src="/assets/logo/night-owls-logo-40.webp" alt="Night Owls Logo" className="admin-logo-img" width="28" height="28" />
+                <img src="/assets/logo/syvorah-logo-40.webp" alt="The Syvorah Ventures Logo" className="admin-logo-img" width="28" height="28" />
               </div>
-              <span className="admin-topbar-brand-text">NIGHT OWLS<span>.</span></span>
+              <span className="admin-topbar-brand-text">THE SYVORAH VENTURES</span>
             </div>
           </div>
           
@@ -163,7 +164,9 @@ export default function AdminLayout({ session }) {
         </header>
 
         <main className="admin-main-content">
-          <Outlet context={{ session }} />
+          <div key={location.pathname} className="admin-route-enter">
+            <Outlet context={{ session }} />
+          </div>
         </main>
 
         {/* Mobile Bottom Navigation */}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Crown, Target, Search, Share2, Film } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { getResponsiveWebpSrcSet } from '../lib/imageUrlUtils';
 
 // Helper to map DB icon name to Lucide component
 const getIcon = (iconName) => {
@@ -14,7 +15,9 @@ const getIcon = (iconName) => {
   }
 };
 
-export default function Team() {
+export default function Team({ isStandalonePage = false }) {
+  const HeadingTag = isStandalonePage ? 'h1' : 'h2';
+  const CardHeadingTag = isStandalonePage ? 'h2' : 'h3';
   const [isVisible, setIsVisible] = useState(false);
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +44,7 @@ export default function Team() {
             return {
               name: dbMember.name,
               role: dbMember.role,
-              dept: dbMember.department || 'Night Owls Team',
+              dept: dbMember.department || 'The Syvorah Ventures Team',
               bio: dbMember.bio,
               image: baseImg,
               skills: dbMember.skills || [],
@@ -84,7 +87,7 @@ export default function Team() {
         {/* Section Header */}
         <div className="text-center section-header">
           <div className="section-badge">Leadership &amp; Core Collective</div>
-          <h2 className="section-title">Meet The Night Owls Studio Team</h2>
+          <HeadingTag className="section-title">Meet The Syvorah Ventures Team</HeadingTag>
           <p className="section-description">
             Dedicated builders, designers, and strategists working hard so your business commands real authority online.
           </p>
@@ -92,8 +95,20 @@ export default function Team() {
 
         {/* Team Grid */}
         <div className="team-grid">
-          {members.map((member, index) => {
+          {loading && members.length === 0 ? (
+            [0, 1, 2, 3, 4].map((idx) => (
+              <div key={`team-skel-${idx}`} className="team-card is-visible" aria-hidden="true" style={{ minHeight: '360px' }}>
+                <div className="skeleton-pulse" style={{ width: '110px', height: '24px', borderRadius: '999px', margin: '0 auto 1.25rem', background: 'rgba(0,0,0,0.06)' }} />
+                <div className="skeleton-pulse" style={{ width: '124px', height: '124px', borderRadius: '50%', margin: '0 auto 1.25rem', background: 'rgba(0,0,0,0.08)' }} />
+                <div className="skeleton-pulse" style={{ width: '65%', height: '22px', borderRadius: '6px', margin: '0 auto 0.65rem', background: 'rgba(0,0,0,0.08)' }} />
+                <div className="skeleton-pulse" style={{ width: '48%', height: '16px', borderRadius: '6px', margin: '0 auto 1rem', background: 'rgba(0,0,0,0.05)' }} />
+                <div className="skeleton-pulse" style={{ width: '90%', height: '48px', borderRadius: '8px', margin: '0 auto', background: 'rgba(0,0,0,0.04)' }} />
+              </div>
+            ))
+          ) : (
+          members.map((member, index) => {
             const IconComponent = member.icon;
+            const webpSrcSet = getResponsiveWebpSrcSet(member.image);
 
             return (
               <div
@@ -104,22 +119,27 @@ export default function Team() {
                 {/* Department Badge */}
                 <span className="team-dept-pill">{member.dept}</span>
 
-                {/* Avatar Frame with Gold Gradient Ring */}
+                {/* Avatar Frame with Silver Metallic Ring */}
                 <div className="team-avatar-wrap">
-                  <img
-                    src={member.image}
-                    alt={`${member.name} - ${member.role}`}
-                    className="team-avatar-img"
-                    style={{ objectPosition: member.objectPosition || 'center 15%' }}
-                    loading="lazy"
-                    decoding="async"
-                    width="140"
-                    height="140"
-                    onError={(e) => {
-                      e.currentTarget.src = '/assets/images/placeholder.jpg';
-                      e.currentTarget.onerror = null;
-                    }}
-                  />
+                  <picture style={{ display: 'contents' }}>
+                    {webpSrcSet && (
+                      <source type="image/webp" srcSet={webpSrcSet} sizes="140px" />
+                    )}
+                    <img
+                      src={member.image}
+                      alt={`${member.name} - ${member.role}`}
+                      className="team-avatar-img"
+                      style={{ objectPosition: member.objectPosition || 'center 15%' }}
+                      loading="lazy"
+                      decoding="async"
+                      width="140"
+                      height="140"
+                      onError={(e) => {
+                        e.currentTarget.src = '/assets/images/placeholder.jpg';
+                        e.currentTarget.onerror = null;
+                      }}
+                    />
+                  </picture>
                   <div className="team-badge-icon" aria-label={member.role}>
                     <IconComponent size={16} />
                   </div>
@@ -127,7 +147,7 @@ export default function Team() {
 
                 {/* Card Content & Readable Typography */}
                 <div className="team-card-content">
-                  <h3 className="team-member-name">{member.name}</h3>
+                  <CardHeadingTag className="team-member-name">{member.name}</CardHeadingTag>
 
                   <div className="team-role-wrap">
                     <span className="team-member-role">{member.role}</span>
@@ -146,7 +166,8 @@ export default function Team() {
                 </div>
               </div>
             );
-          })}
+          })
+          )}
         </div>
       </div>
     </section>

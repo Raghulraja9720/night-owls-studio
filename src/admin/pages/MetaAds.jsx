@@ -135,7 +135,7 @@ export default function MetaAds() {
                         borderRadius: '999px', 
                         fontSize: '0.75rem',
                         fontWeight: 600,
-                        background: ad.status === 'PUBLISHED' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(255, 255, 255, 0.1)',
+                        background: ad.status === 'PUBLISHED' ? '#f0fdf4' : 'var(--admin-bg-secondary)',
                         color: ad.status === 'PUBLISHED' ? 'var(--admin-success)' : 'var(--admin-text-muted)',
                         whiteSpace: 'nowrap'
                       }}>

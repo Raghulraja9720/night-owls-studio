@@ -188,7 +188,7 @@ export default function MetaAdEditor() {
       </div>
 
       {error && (
-        <div style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--admin-danger)', padding: '1rem', borderRadius: '8px', marginBottom: '1.5rem', wordBreak: 'break-word' }}>
+        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: 'var(--admin-danger)', padding: '1rem', borderRadius: '8px', marginBottom: '1.5rem', wordBreak: 'break-word' }}>
           {error}
         </div>
       )}
@@ -290,7 +290,7 @@ export default function MetaAdEditor() {
                 ) : (
                   <div style={{ padding: '2rem', textAlign: 'center', color: 'white' }}>
                     <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem' }}>External Embed</p>
-                    <a href={formData.video_path} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary-gold)' }}>Test Link in New Tab</a>
+                    <a href={formData.video_path} target="_blank" rel="noopener noreferrer" style={{ color: '#E5E5E5', textDecoration: 'underline' }}>Test Link in New Tab</a>
                   </div>
                 )
               ) : (

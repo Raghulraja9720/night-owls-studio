@@ -1,13 +1,15 @@
 import React from 'react';
 import { Clock4, MessageSquareHeart, ShieldCheck, Briefcase, Sparkles, Armchair, Laptop, ShoppingBag } from 'lucide-react';
 
-export default function About() {
+export default function About({ isStandalonePage = false }) {
+  const HeadingTag = isStandalonePage ? 'h1' : 'h2';
+  const CardHeadingTag = isStandalonePage ? 'h2' : 'h3';
   return (
     <section id="about" className="section light-theme bg-white">
       <div className="container">
         <div className="text-center section-header">
-          <div className="section-badge">About Night Owls Studio</div>
-          <h2 className="section-title">A Focused Engineering Collective Built for Real-World Impact</h2>
+          <div className="section-badge">About The Syvorah Ventures</div>
+          <HeadingTag className="section-title">A Focused Engineering Collective Built for Real-World Impact</HeadingTag>
           <p className="section-description">
             We partner with ambitious founders and business leaders to engineer authoritative digital flagships that marry aesthetic prestige with uncompromised technical performance.
           </p>
@@ -16,7 +18,7 @@ export default function About() {
         <div className="about-grid">
           <div className="about-card">
             <div className="about-icon-box"><Clock4 size={24} /></div>
-            <h3 className="about-card-title">We Build While You Sleep</h3>
+            <CardHeadingTag className="about-card-title">We Build While You Sleep</CardHeadingTag>
             <p className="about-card-text">
               You steer your business operations. Our agile collective architects, tests, and deploys your digital properties so you wake up to live milestones and inbound inquiries.
             </p>
@@ -24,7 +26,7 @@ export default function About() {
 
           <div className="about-card">
             <div className="about-icon-box"><MessageSquareHeart size={24} /></div>
-            <h3 className="about-card-title">We Help You Get Found</h3>
+            <CardHeadingTag className="about-card-title">We Help You Get Found</CardHeadingTag>
             <p className="about-card-text">
               We provide SEO, Meta Ads, and social media marketing to help your business reach the right audience.
             </p>
@@ -32,7 +34,7 @@ export default function About() {
 
           <div className="about-card">
             <div className="about-icon-box"><ShieldCheck size={24} /></div>
-            <h3 className="about-card-title">We Make Your Brand Stand Out</h3>
+            <CardHeadingTag className="about-card-title">We Make Your Brand Stand Out</CardHeadingTag>
             <p className="about-card-text">
               We create engaging social media content and professional video editing to give your business a strong online presence.
             </p>

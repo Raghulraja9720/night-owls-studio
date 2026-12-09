@@ -37,11 +37,11 @@ export default function Activity() {
 
   const getEntityTypeColor = (type) => {
     const typeLower = type.toLowerCase();
-    if (typeLower.includes('project')) return '#3b82f6';
-    if (typeLower.includes('service')) return '#8b5cf6';
-    if (typeLower.includes('team')) return '#ec4899';
-    if (typeLower.includes('inquiry')) return '#f59e0b';
-    if (typeLower.includes('setting')) return '#10b981';
+    if (typeLower.includes('project')) return '#1A1A1A';
+    if (typeLower.includes('service')) return '#404040';
+    if (typeLower.includes('team')) return '#262626';
+    if (typeLower.includes('inquiry')) return 'var(--admin-warning)';
+    if (typeLower.includes('setting')) return 'var(--admin-success)';
     return 'var(--admin-text-muted)';
   };
 
@@ -60,7 +60,7 @@ export default function Activity() {
           <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--admin-text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
             <ActivityIcon size={48} style={{ opacity: 0.2 }} />
             <div>
-              <p style={{ marginBottom: '0.5rem', fontWeight: 500, color: 'white' }}>No Activity Found</p>
+              <p style={{ marginBottom: '0.5rem', fontWeight: 600, color: 'var(--admin-text-strong)' }}>No Activity Found</p>
               <p style={{ fontSize: '0.9rem' }}>Actions taken by admins will appear here automatically.</p>
             </div>
           </div>
@@ -72,7 +72,7 @@ export default function Activity() {
                 className="admin-activity-row"
                 style={{ 
                   borderBottom: index !== logs.length - 1 ? '1px solid var(--admin-border)' : 'none',
-                  background: index % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.01)'
+                  background: index % 2 === 0 ? 'transparent' : 'var(--admin-bg)'
                 }}
               >
                 {/* User Info & Time */}
@@ -80,13 +80,13 @@ export default function Activity() {
                   <div className="admin-activity-user">
                     <div style={{ 
                       width: '32px', height: '32px', borderRadius: '50%', 
-                      background: 'rgba(255,255,255,0.1)', display: 'flex', 
-                      alignItems: 'center', justifyContent: 'center', color: 'white', flexShrink: 0 
+                      background: 'var(--admin-bg-secondary)', border: '1px solid var(--admin-border-strong)', display: 'flex', 
+                      alignItems: 'center', justifyContent: 'center', color: 'var(--admin-text-strong)', flexShrink: 0 
                     }}>
                       <User size={16} />
                     </div>
                     <div style={{ overflow: 'hidden', minWidth: 0 }}>
-                      <div style={{ fontSize: '0.85rem', color: 'white', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }} title={log.admin_email}>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--admin-text-strong)', fontWeight: 500, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }} title={log.admin_email}>
                         {log.admin_email}
                       </div>
                     </div>
@@ -102,7 +102,7 @@ export default function Activity() {
                 {/* Action Badge */}
                 <div className="admin-activity-action">
                   {getActionIcon(log.action)}
-                  <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'white', textTransform: 'capitalize' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--admin-text-strong)', textTransform: 'capitalize' }}>
                     {log.action}
                   </span>
                 </div>

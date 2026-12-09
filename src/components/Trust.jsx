@@ -3,13 +3,13 @@ import { Repeat, Unlock, UserCheck, Quote } from 'lucide-react';
 
 export default function Trust() {
   return (
-    <section id="guarantee" className="section dark-theme trust-section">
+    <section id="guarantee" className="section trust-section">
       <div className="container">
         <div className="text-center section-header">
-          <div className="section-badge badge-dark">Zero-Risk Guarantee</div>
-          <h2 className="section-title text-white">Why Trust A Dedicated Engineering Collective?</h2>
-          <p className="hero-subline max-w-2xl mx-auto">
-            Traditional agencies relegate clients to junior account reps. With Night Owls Studio, you collaborate directly with the senior specialists engineering your platform.
+          <div className="section-badge">Zero-Risk Guarantee</div>
+          <h2 className="section-title">Why Trust A Dedicated Engineering Collective?</h2>
+          <p className="section-description max-w-2xl mx-auto">
+            Traditional agencies relegate clients to junior account reps. With The Syvorah Ventures, you collaborate directly with the senior specialists engineering your platform.
           </p>
         </div>
 
@@ -46,7 +46,7 @@ export default function Trust() {
             <p className="pull-quote-text">
               "We don't just build websites — we engineer digital flagships that command authority and generate compound growth while you sleep."
             </p>
-            <span className="pull-quote-sub">The Night Owls Studio Engineering Standard</span>
+            <span className="pull-quote-sub">The Syvorah Ventures Engineering Standard</span>
           </div>
         </div>
       </div>

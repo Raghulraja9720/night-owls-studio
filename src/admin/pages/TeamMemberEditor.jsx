@@ -162,8 +162,8 @@ export default function TeamMemberEditor() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                   {(formData.skills || []).map((skill, i) => (
                     <div key={i} style={{ 
-                      background: 'rgba(255,255,255,0.05)', border: '1px solid var(--admin-border)', 
-                      padding: '0.5rem 0.75rem', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '0.5rem'
+                      background: 'var(--admin-bg)', border: '1px solid var(--admin-border)', 
+                      padding: '0.5rem 0.75rem', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem'
                     }}>
                       <span>{skill}</span>
                       <button onClick={() => removeSkill(i)} style={{ background: 'none', border: 'none', color: 'var(--admin-danger)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>&times;</button>
@@ -182,7 +182,7 @@ export default function TeamMemberEditor() {
                 <span style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginTop: '0.5rem', display: 'block' }}>Relative path or absolute URL to image.</span>
               </div>
               {formData.image_url && (
-                <div style={{ width: '150px', height: '150px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--admin-border)', background: '#050a16' }}>
+                <div style={{ width: '150px', height: '150px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--admin-border-strong)', background: 'var(--admin-bg-secondary)' }}>
                   <img 
                     src={formData.image_url} 
                     alt="Preview" 

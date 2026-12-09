@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Loader2, AlertTriangle, AlertCircle, RefreshCw, X, ExternalLink, Image as ImageIcon, CheckCircle, Info } from 'lucide-react';
+import { Loader2, AlertTriangle, AlertCircle, RefreshCw, X, ExternalLink, Image as ImageIcon, CheckCircle } from 'lucide-react';
 import { validateImageUrl } from '../../lib/imageUrlUtils';
 
 /**
@@ -36,14 +36,14 @@ export default function ImagePreviewCard({
       {validation.isWebpageShareLink && (
         <div style={{
           padding: '0.65rem 0.85rem', marginBottom: '0.5rem',
-          background: 'rgba(234, 88, 12, 0.12)', border: '1px solid rgba(234, 88, 12, 0.4)',
-          borderRadius: '8px', fontSize: '0.8rem', color: '#fb923c'
+          background: '#fffbeb', border: '1px solid #fde68a',
+          borderRadius: '8px', fontSize: '0.8rem', color: '#b45309'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600, marginBottom: '0.25rem' }}>
             <AlertTriangle size={15} style={{ flexShrink: 0 }} />
             <span>Webpage Share Link Detected ({validation.shareService})</span>
           </div>
-          <div style={{ fontSize: '0.76rem', color: '#fed7aa', lineHeight: 1.4 }}>
+          <div style={{ fontSize: '0.76rem', color: '#92400e', lineHeight: 1.4 }}>
             {validation.shareAdvice || 'Share links load an HTML webpage, not raw image bytes. Web browsers cannot render an HTML page inside an image element.'}
           </div>
           {validation.directUrlSuggestion && onApplyDirectUrl && (
@@ -64,8 +64,8 @@ export default function ImagePreviewCard({
         <div style={{
           display: 'flex', alignItems: 'center', gap: '0.5rem',
           padding: '0.5rem 0.75rem', marginBottom: '0.5rem',
-          background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)',
-          borderRadius: '6px', fontSize: '0.78rem', color: '#fbbf24'
+          background: '#fffbeb', border: '1px solid #fde68a',
+          borderRadius: '6px', fontSize: '0.78rem', color: '#b45309'
         }}>
           <AlertTriangle size={14} style={{ flexShrink: 0 }} />
           <span>Warning: This URL uses <code>http://</code>. It may be blocked on HTTPS production sites by mixed-content security.</span>
@@ -77,8 +77,8 @@ export default function ImagePreviewCard({
         <div style={{
           display: 'flex', alignItems: 'center', gap: '0.5rem',
           padding: '0.5rem 0.75rem', marginBottom: '0.5rem',
-          background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)',
-          borderRadius: '6px', fontSize: '0.78rem', color: '#f87171'
+          background: '#fef2f2', border: '1px solid #fecaca',
+          borderRadius: '6px', fontSize: '0.78rem', color: '#dc2626'
         }}>
           <AlertCircle size={14} style={{ flexShrink: 0 }} />
           <span>{validation.error}</span>
@@ -90,8 +90,8 @@ export default function ImagePreviewCard({
         position: 'relative',
         width: '100%',
         aspectRatio,
-        background: 'rgba(0, 0, 0, 0.5)',
-        border: '1px solid var(--admin-border)',
+        background: 'var(--admin-bg-secondary)',
+        border: '1px solid var(--admin-border-strong)',
         borderRadius: '8px',
         overflow: 'hidden',
         display: 'flex',
@@ -103,7 +103,7 @@ export default function ImagePreviewCard({
           <div style={{
             position: 'absolute', inset: 0,
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            background: 'rgba(5, 10, 22, 0.85)', gap: '0.5rem', color: 'var(--admin-text-muted)',
+            background: 'rgba(248, 248, 249, 0.9)', gap: '0.5rem', color: 'var(--admin-text-secondary)',
             zIndex: 2
           }}>
             <Loader2 size={24} className="spin" style={{ color: 'var(--admin-accent)' }} />
@@ -117,21 +117,21 @@ export default function ImagePreviewCard({
             position: 'absolute', inset: 0,
             padding: '1rem',
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            textAlign: 'center', background: 'rgba(239, 68, 68, 0.07)',
+            textAlign: 'center', background: '#fef2f2',
             color: 'var(--admin-text)', gap: '0.45rem', zIndex: 2
           }}>
-            <ImageIcon size={26} style={{ color: '#f87171', opacity: 0.8 }} />
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#fca5a5' }}>
+            <ImageIcon size={26} style={{ color: '#dc2626', opacity: 0.85 }} />
+            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#991b1b' }}>
               {validation.isWebpageShareLink
                 ? 'Webpage link cannot be rendered as an image'
                 : 'Image failed to load in browser'}
             </div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--admin-text-muted)', maxWidth: '320px', lineHeight: 1.4 }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--admin-text-secondary)', maxWidth: '320px', lineHeight: 1.4 }}>
               {validation.isWebpageShareLink
                 ? 'This link returned an HTML webpage. Web browsers only render direct image bytes (e.g. .jpg, .png, .webp, or CDN endpoints).'
                 : 'The host may block hotlinking, require credentials, or the URL does not return raw image bytes. Note: Starting with HTTPS does not guarantee an image.'}
             </div>
-            <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+            <div style={{ fontSize: '0.7rem', color: 'var(--admin-text-muted)' }}>
               (Original URL is retained and not discarded)
             </div>
             <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.35rem' }}>

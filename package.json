@@ -11,7 +11,6 @@
     "optimize:images": "node scripts/generate_responsive_images.js"
   },
   "dependencies": {
-    "@emailjs/browser": "^4.4.1",
     "@supabase/supabase-js": "^2.117.3",
     "lucide-react": "^0.475.0",
     "react": "^18.3.1",

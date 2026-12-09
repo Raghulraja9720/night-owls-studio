@@ -36,7 +36,7 @@ const getIcon = (iconName) => {
   }
 };
 
-function ServiceCard({ svc, isActive, onCardClick, onSelect }) {
+function ServiceCard({ svc, isActive, onCardClick, onSelect, CardHeadingTag = 'h3' }) {
   const IconComponent = svc.icon;
   return (
     <div
@@ -62,7 +62,7 @@ function ServiceCard({ svc, isActive, onCardClick, onSelect }) {
 
       {/* Card Header: Title & Subtitle */}
       <div className="service-card-header">
-        <h3 className="service-card-title">{svc.title}</h3>
+        <CardHeadingTag className="service-card-title">{svc.title}</CardHeadingTag>
         <span className="service-card-subtitle">{svc.subtitle}</span>
       </div>
 
@@ -96,7 +96,9 @@ function ServiceCard({ svc, isActive, onCardClick, onSelect }) {
   );
 }
 
-export default function Services({ onSelectService }) {
+export default function Services({ onSelectService, isStandalonePage = false }) {
+  const HeadingTag = isStandalonePage ? 'h1' : 'h2';
+  const CardHeadingTag = isStandalonePage ? 'h2' : 'h3';
   const [isVisible, setIsVisible] = useState(false);
   const [servicesData, setServicesData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -104,6 +106,7 @@ export default function Services({ onSelectService }) {
   const sectionRef = useRef(null);
   const trackWrapperRef = useRef(null);
   const isPausedRef = useRef(false);
+  const inViewportRef = useRef(false);
   const pauseTimerRef = useRef(null);
   const animFrameRef = useRef(null);
   const touchStartXRef = useRef(0);
@@ -292,29 +295,41 @@ export default function Services({ onSelectService }) {
     }
   };
 
-  // Section visibility observer
+  // Section visibility & viewport activity observers
   useEffect(() => {
-    const observer = new IntersectionObserver(
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const revealObserver = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
-          observer.disconnect();
+          revealObserver.disconnect();
         }
       },
       { threshold: 0.06, rootMargin: '0px 0px -40px 0px' }
     );
 
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
+    const activeObserver = new IntersectionObserver(
+      ([entry]) => {
+        inViewportRef.current = entry.isIntersecting;
+      },
+      { threshold: 0.02, rootMargin: '120px 0px' }
+    );
 
-    return () => observer.disconnect();
+    revealObserver.observe(el);
+    activeObserver.observe(el);
+
+    return () => {
+      revealObserver.disconnect();
+      activeObserver.disconnect();
+    };
   }, []);
 
-  // Initial positioning on mount at Set 2
+  // Initial positioning at Set 2 once services have loaded
   useEffect(() => {
     const container = trackWrapperRef.current;
-    if (!container) return;
+    if (!container || servicesData.length === 0) return;
 
     const setInitialPos = () => {
       const cards = container.querySelectorAll('.marquee-card');
@@ -331,21 +346,30 @@ export default function Services({ onSelectService }) {
 
     const timer = setTimeout(setInitialPos, 60);
     return () => clearTimeout(timer);
-  }, []);
+  }, [servicesData.length]);
 
-  // Continuous auto-drift on BOTH mobile and desktop
+  // Auto-drift when #services is in viewport and reduced-motion is not requested
   useEffect(() => {
     const container = trackWrapperRef.current;
-    if (!container) return;
+    if (!container || servicesData.length === 0) return;
 
-    let animId;
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reducedMotionQuery.matches) return;
+
+    let animId = null;
     let lastTime = performance.now();
 
     const loop = (time) => {
-      const delta = time - lastTime;
+      const delta = Math.min(time - lastTime, 64);
       lastTime = time;
 
-      if (!isPausedRef.current && animFrameRef.current === null && container) {
+      if (
+        inViewportRef.current &&
+        !document.hidden &&
+        !isPausedRef.current &&
+        animFrameRef.current === null &&
+        container
+      ) {
         // Continuous reading speed: 18px/sec on mobile, 22px/sec on desktop
         const isMobile = window.innerWidth <= 768;
         const speed = isMobile ? 18 : 22;
@@ -368,10 +392,10 @@ export default function Services({ onSelectService }) {
 
     animId = requestAnimationFrame(loop);
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId !== null) cancelAnimationFrame(animId);
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, []);
+  }, [servicesData.length]);
 
   const handleServiceClick = (serviceTitle) => {
     if (onSelectService) {
@@ -389,10 +413,10 @@ export default function Services({ onSelectService }) {
         <div className="services-header-wrapper">
           <div className="text-center section-header">
             <div className="section-badge">Freelancing Services</div>
-            <h2 className="section-title">
+            <HeadingTag className="section-title">
               Professional Digital Services for <br />
               <span className="highlight-text">Businesses, Startups &amp; Individuals</span>
-            </h2>
+            </HeadingTag>
             <p className="section-description">
               We provide professional digital services engineered to help your business grow online with modern websites, effective digital marketing, and performance-focused solutions.
             </p>
@@ -441,12 +465,24 @@ export default function Services({ onSelectService }) {
           onScroll={handleScroll}
         >
           <div className="services-marquee-track">
+            {loading && servicesData.length === 0 ? (
+              [0, 1, 2].map((idx) => (
+                <div key={`svc-skel-${idx}`} className="service-card marquee-card is-visible" aria-hidden="true" style={{ minHeight: '340px' }}>
+                  <div className="skeleton-pulse" style={{ width: '48px', height: '48px', borderRadius: '12px', marginBottom: '1.25rem', background: 'rgba(0,0,0,0.07)' }} />
+                  <div className="skeleton-pulse" style={{ width: '75%', height: '24px', borderRadius: '6px', marginBottom: '0.75rem', background: 'rgba(0,0,0,0.08)' }} />
+                  <div className="skeleton-pulse" style={{ width: '90%', height: '64px', borderRadius: '8px', marginBottom: '1.25rem', background: 'rgba(0,0,0,0.05)' }} />
+                  <div className="skeleton-pulse" style={{ width: '60%', height: '28px', borderRadius: '8px', background: 'rgba(0,0,0,0.06)' }} />
+                </div>
+              ))
+            ) : (
+            <>
             {/* Set 1 */}
             {servicesData.map((svc, i) => (
               <ServiceCard
                 key={`s1-${svc.id}`}
                 svc={svc}
                 isActive={activeIndex === i}
+                CardHeadingTag={CardHeadingTag}
                 onCardClick={() => handleCardClick(svc.title)}
                 onSelect={() => handleServiceClick(svc.title)}
               />
@@ -457,6 +493,7 @@ export default function Services({ onSelectService }) {
                 key={`s2-${svc.id}`}
                 svc={svc}
                 isActive={activeIndex === i}
+                CardHeadingTag={CardHeadingTag}
                 onCardClick={() => handleCardClick(svc.title)}
                 onSelect={() => handleServiceClick(svc.title)}
               />
@@ -467,10 +504,13 @@ export default function Services({ onSelectService }) {
                 key={`s3-${svc.id}`}
                 svc={svc}
                 isActive={activeIndex === i}
+                CardHeadingTag={CardHeadingTag}
                 onCardClick={() => handleCardClick(svc.title)}
                 onSelect={() => handleServiceClick(svc.title)}
               />
             ))}
+            </>
+            )}
           </div>
         </div>
 
@@ -481,7 +521,7 @@ export default function Services({ onSelectService }) {
         >
           <div className="mission-content">
             <span className="mission-tag">Our Mission</span>
-            <h3 className="mission-title">Ready to Accelerate Your Online Presence?</h3>
+            <CardHeadingTag className="mission-title">Ready to Accelerate Your Online Presence?</CardHeadingTag>
             <p className="mission-desc">
               Our goal is to help businesses grow online with modern websites, effective digital marketing, and performance-focused solutions.
             </p>

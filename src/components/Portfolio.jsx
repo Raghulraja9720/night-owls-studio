@@ -5,13 +5,9 @@ import {
   ArrowUpRight,
   Sparkles,
   Lock,
-  CheckCircle2,
   Box,
-  Layers,
-  MessageCircle,
   ExternalLink,
   Video,
-  Globe,
   ArrowLeft,
   RefreshCw,
   Play,
@@ -20,6 +16,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getEmbedUrl, isDirectVideo } from '../lib/videoUtils';
+import { getResponsiveWebpSrcSet } from '../lib/imageUrlUtils';
 
 const MetaAdCard = ({ ad, index, totalAds }) => {
   const [iframeKey, setIframeKey] = useState(0);
@@ -80,11 +77,11 @@ const MetaAdCard = ({ ad, index, totalAds }) => {
         <div className="meta-ad-video-container" onClick={isDirect ? togglePlay : undefined} style={ad.platform === 'Instagram' ? { aspectRatio: '9/16', overflow: 'hidden', position: 'relative' } : { cursor: isDirect ? 'pointer' : 'default' }}>
           {ad.platform && (
             <div className="meta-ad-badge">
-              {ad.platform === 'Instagram' ? <img src="https://upload.wikimedia.org/wikipedia/commons/e/e7/Instagram_logo_2016.svg" style={{width: 14, height: 14}} alt="ig"/> :
-               ad.platform === 'Facebook' ? <img src="https://upload.wikimedia.org/wikipedia/commons/b/b8/2021_Facebook_icon.svg" style={{width: 14, height: 14}} alt="fb"/> :
-               ad.platform === 'YouTube' ? <img src="https://upload.wikimedia.org/wikipedia/commons/0/09/YouTube_full-color_icon_%282017%29.svg" style={{width: 14, height: 10}} alt="yt"/> :
-               ad.platform === 'TikTok' ? <img src="https://upload.wikimedia.org/wikipedia/en/a/a9/TikTok_logo.svg" style={{width: 14, height: 14}} alt="tt"/> :
-               ad.platform === 'Vimeo' ? <img src="https://upload.wikimedia.org/wikipedia/commons/9/9c/Vimeo_Logo.svg" style={{width: 14, height: 14}} alt="vimeo"/> :
+              {ad.platform === 'Instagram' ? <img src="https://upload.wikimedia.org/wikipedia/commons/e/e7/Instagram_logo_2016.svg" width="14" height="14" loading="lazy" decoding="async" style={{width: 14, height: 14}} alt="Instagram"/> :
+               ad.platform === 'Facebook' ? <img src="https://upload.wikimedia.org/wikipedia/commons/b/b8/2021_Facebook_icon.svg" width="14" height="14" loading="lazy" decoding="async" style={{width: 14, height: 14}} alt="Facebook"/> :
+               ad.platform === 'YouTube' ? <img src="https://upload.wikimedia.org/wikipedia/commons/0/09/YouTube_full-color_icon_%282017%29.svg" width="14" height="10" loading="lazy" decoding="async" style={{width: 14, height: 10}} alt="YouTube"/> :
+               ad.platform === 'TikTok' ? <img src="https://upload.wikimedia.org/wikipedia/en/a/a9/TikTok_logo.svg" width="14" height="14" loading="lazy" decoding="async" style={{width: 14, height: 14}} alt="TikTok"/> :
+               ad.platform === 'Vimeo' ? <img src="https://upload.wikimedia.org/wikipedia/commons/9/9c/Vimeo_Logo.svg" width="14" height="14" loading="lazy" decoding="async" style={{width: 14, height: 14}} alt="Vimeo"/> :
                <Video size={14} />}
               {ad.platform}
             </div>
@@ -152,7 +149,7 @@ const MetaAdCard = ({ ad, index, totalAds }) => {
             ) : (
               <div style={{ padding: '2rem', textAlign: 'center', color: 'white' }}>
                 <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem' }}>External Embed</p>
-                <a href={ad.video_path} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary-gold)' }}>View Video</a>
+                <a href={ad.video_path} target="_blank" rel="noopener noreferrer" style={{ color: '#E5E5E5', textDecoration: 'underline' }}>View Video</a>
               </div>
             )
           ) : (
@@ -266,10 +263,10 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
 
   const isSelectionScreen = workTab === null;
   const isMetaAds = workTab === 'metaAds';
-  const sectionClasses = `section ${(isSelectionScreen || isMetaAds) ? 'bg-dark dark-theme' : 'light-theme bg-light'} ${isStandalonePage ? 'portfolio-standalone' : ''}`;
+  const sectionClasses = `section light-theme ${isSelectionScreen ? 'work-selection-section' : isMetaAds ? 'work-meta-section' : 'bg-light'} ${isStandalonePage ? 'portfolio-standalone' : ''}`;
 
   return (
-    <section id="work" className={sectionClasses} style={(isSelectionScreen || isMetaAds) ? { background: '#0a0f1c', minHeight: '80vh', display: isSelectionScreen ? 'flex' : 'block', alignItems: isSelectionScreen ? 'center' : 'stretch', paddingTop: isSelectionScreen ? '6rem' : '4rem', paddingBottom: '4rem' } : {}}>
+    <section id="work" className={sectionClasses} style={(isSelectionScreen || isMetaAds) ? { minHeight: '80vh', display: isSelectionScreen ? 'flex' : 'block', alignItems: isSelectionScreen ? 'center' : 'stretch', paddingTop: isSelectionScreen ? '6.5rem' : '4rem', paddingBottom: '4rem' } : {}}>
       <div className="container">
         {/* Section Header (omitted if standalone page, as WorksPage has its own hero) */}
         {!isStandalonePage && !isSelectionScreen && (
@@ -290,14 +287,20 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
         {workTab === null ? (
           <div className="work-selection-screen">
             <div className="text-center" style={{ marginBottom: '4rem', maxWidth: '800px', margin: '0 auto 4rem auto' }}>
-              <div className="section-badge badge-dark" style={{ marginBottom: '1.5rem', display: 'inline-flex' }}>
+              <div className="section-badge" style={{ marginBottom: '1.5rem', display: 'inline-flex' }}>
                 <Sparkles size={13} style={{ marginRight: '6px' }} />
                 <span>Our Capabilities</span>
               </div>
-              <h3 style={{ fontSize: 'clamp(2.5rem, 5vw, 3.5rem)', fontWeight: 800, marginBottom: '1.5rem', color: '#fff', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
-                Explore Our <span style={{ color: 'var(--primary-gold, #f59e0b)' }}>Digital Expertise</span>
-              </h3>
-              <p style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '1.15rem', fontWeight: 400, maxWidth: '600px', margin: '0 auto', lineHeight: 1.6 }}>
+              {isStandalonePage ? (
+                <h1 className="work-selection-heading">
+                  Explore Our <span className="text-gradient-metallic">Digital Expertise</span>
+                </h1>
+              ) : (
+                <h3 className="work-selection-heading">
+                  Explore Our <span className="text-gradient-metallic">Digital Expertise</span>
+                </h3>
+              )}
+              <p className="work-selection-subheading">
                 Select a category below to discover our featured websites, web applications, and high-converting advertising creatives.
               </p>
             </div>
@@ -309,9 +312,17 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
                 onClick={() => handleTabChange('website')}
               >
                 <div className="work-selection-img-wrapper">
-                  <img className="work-selection-img" src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80" alt="Website Development" />
+                  <img
+                    className="work-selection-img"
+                    src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80"
+                    alt="Website Development"
+                    loading="lazy"
+                    decoding="async"
+                    width="800"
+                    height="450"
+                  />
                 </div>
-                <h4 className="work-selection-title">Website Development</h4>
+                {isStandalonePage ? <h2 className="work-selection-title">Website Development</h2> : <h4 className="work-selection-title">Website Development</h4>}
                 <p className="work-selection-desc">Explore websites and web projects we've built.</p>
                 <button className="work-selection-btn">
                   <span>Explore Websites</span>
@@ -325,9 +336,17 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
                 onClick={() => handleTabChange('metaAds')}
               >
                 <div className="work-selection-img-wrapper meta-bg">
-                  <img className="work-selection-img-contain" src="https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg" alt="Meta Ads" />
+                  <img
+                    className="work-selection-img-contain"
+                    src="https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg"
+                    alt="Meta Ads"
+                    loading="lazy"
+                    decoding="async"
+                    width="320"
+                    height="120"
+                  />
                 </div>
-                <h4 className="work-selection-title">Meta Ads</h4>
+                {isStandalonePage ? <h2 className="work-selection-title">Meta Ads</h2> : <h4 className="work-selection-title">Meta Ads</h4>}
                 <p className="work-selection-desc">Watch our Facebook and Instagram video ad creatives.</p>
                 <button className="work-selection-btn">
                   <span>Explore Meta Ads</span>
@@ -342,7 +361,7 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
               <button 
                 onClick={() => handleTabChange(null)} 
                 className="btn btn-secondary"
-                style={{ padding: '0.5rem 1rem', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)' }}
+                style={{ padding: '0.5rem 1rem', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
               >
                 <ArrowLeft size={16} />
                 <span>Back to Work Categories</span>
@@ -420,6 +439,13 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
                 {/* Visual Showcase Box */}
                 <div className="project-image-box">
                   <picture style={{ display: 'contents' }}>
+                    {getResponsiveWebpSrcSet(project.image) && (
+                      <source
+                        type="image/webp"
+                        srcSet={getResponsiveWebpSrcSet(project.image)}
+                        sizes="(max-width: 768px) 92vw, 760px"
+                      />
+                    )}
                     <img
                       src={project.image}
                       alt={project.name}
@@ -548,14 +574,12 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
           </>
         ) : (
           <div style={{ maxWidth: '1440px', margin: '0 auto' }}>
-
-
             <div className="meta-ads-masonry">
             {metaAds.length === 0 ? (
-              <div style={{ padding: '4rem 2rem', textAlign: 'center', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', gridColumn: '1 / -1' }}>
-                <Video size={48} color="rgba(255,255,255,0.2)" style={{ margin: '0 auto 1rem auto' }} />
-                <h3 style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>No Meta Ads Available</h3>
-                <p style={{ color: 'rgba(255,255,255,0.5)' }}>Check back later for new advertising campaigns.</p>
+              <div style={{ padding: '4rem 2rem', textAlign: 'center', background: 'rgba(255,255,255,0.85)', borderRadius: '16px', border: '1px solid #D9D9DB', gridColumn: '1 / -1' }}>
+                <Video size={48} color="#737373" style={{ margin: '0 auto 1rem auto' }} />
+                <h3 style={{ fontSize: '1.2rem', marginBottom: '0.5rem', color: '#1A1A1A' }}>No Meta Ads Available</h3>
+                <p style={{ color: '#404040' }}>Check back later for new advertising campaigns.</p>
               </div>
             ) : (
               metaAds.map((ad, index) => (

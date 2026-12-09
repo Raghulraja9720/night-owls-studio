@@ -74,11 +74,11 @@ export default function Dashboard() {
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'PUBLISHED': return { bg: 'rgba(16, 185, 129, 0.1)', color: 'var(--admin-success)' };
-      case 'DRAFT': return { bg: 'rgba(245, 158, 11, 0.1)', color: 'var(--admin-warning)' };
-      case 'NEW': return { bg: 'rgba(245, 158, 11, 0.1)', color: 'var(--admin-warning)' };
-      case 'CONTACTED': return { bg: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6' };
-      default: return { bg: 'rgba(255, 255, 255, 0.1)', color: 'var(--admin-text-muted)' };
+      case 'PUBLISHED': return { bg: '#f0fdf4', color: 'var(--admin-success)' };
+      case 'DRAFT': return { bg: 'var(--admin-bg-secondary)', color: 'var(--admin-text-secondary)' };
+      case 'NEW': return { bg: '#fffbeb', color: 'var(--admin-warning)' };
+      case 'CONTACTED': return { bg: 'var(--admin-bg-secondary)', color: 'var(--admin-text-strong)' };
+      default: return { bg: 'var(--admin-bg-secondary)', color: 'var(--admin-text-muted)' };
     }
   };
 
@@ -164,19 +164,19 @@ export default function Dashboard() {
             {loading ? (
               <div style={{ color: 'var(--admin-text-muted)', textAlign: 'center', padding: '2rem' }}>Loading...</div>
             ) : recentInquiries.length === 0 ? (
-              <div style={{ color: 'var(--admin-text-muted)', textAlign: 'center', padding: '2rem', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
+              <div style={{ color: 'var(--admin-text-muted)', textAlign: 'center', padding: '2rem', background: 'var(--admin-bg)', borderRadius: '8px' }}>
                 No recent inquiries.
               </div>
             ) : (
               recentInquiries.map(inquiry => (
                 <div key={inquiry.id} onClick={() => navigate('/admin/inquiries')} style={{ 
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
-                  padding: '0.875rem 1rem', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', cursor: 'pointer',
+                  padding: '0.875rem 1rem', background: 'var(--admin-bg)', border: '1px solid var(--admin-border)', borderRadius: '8px', cursor: 'pointer',
                   borderLeft: inquiry.status === 'NEW' ? '3px solid var(--admin-warning)' : '3px solid transparent',
                   transition: 'background 0.2s', gap: '0.75rem', minWidth: 0
                 }}>
                   <div style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
-                    <div style={{ color: 'white', fontWeight: 500, marginBottom: '0.2rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{inquiry.name}</div>
+                    <div style={{ color: 'var(--admin-text-strong)', fontWeight: 600, marginBottom: '0.2rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{inquiry.name}</div>
                     <div style={{ color: 'var(--admin-text-muted)', fontSize: '0.8rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{inquiry.service}</div>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -212,18 +212,18 @@ export default function Dashboard() {
             {loading ? (
               <div style={{ color: 'var(--admin-text-muted)', textAlign: 'center', padding: '2rem' }}>Loading...</div>
             ) : recentProjects.length === 0 ? (
-              <div style={{ color: 'var(--admin-text-muted)', textAlign: 'center', padding: '2rem', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
+              <div style={{ color: 'var(--admin-text-muted)', textAlign: 'center', padding: '2rem', background: 'var(--admin-bg)', borderRadius: '8px' }}>
                 No recent projects.
               </div>
             ) : (
               recentProjects.map(project => (
                 <div key={project.id} onClick={() => navigate(`/admin/work/${project.id}`)} style={{ 
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
-                  padding: '0.875rem 1rem', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', cursor: 'pointer',
+                  padding: '0.875rem 1rem', background: 'var(--admin-bg)', border: '1px solid var(--admin-border)', borderRadius: '8px', cursor: 'pointer',
                   transition: 'background 0.2s', gap: '0.75rem', minWidth: 0
                 }}>
                   <div style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
-                    <div style={{ color: 'white', fontWeight: 500, marginBottom: '0.2rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{project.title}</div>
+                    <div style={{ color: 'var(--admin-text-strong)', fontWeight: 600, marginBottom: '0.2rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{project.title}</div>
                     <div style={{ color: 'var(--admin-text-muted)', fontSize: '0.8rem' }}>
                       Added {new Date(project.created_at).toLocaleDateString()}
                     </div>

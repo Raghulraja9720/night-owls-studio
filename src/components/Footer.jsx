@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { MessageCircle, Mail, Instagram, Linkedin, Phone, Clock } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { MessageCircle, Mail, Instagram, Phone } from 'lucide-react';
+import { getSiteSettings } from '../lib/siteSettingsCache';
 
 // Fallback values in case DB fetch fails or is not set up
 const FALLBACK_WHATSAPP = '918531807705';
@@ -13,16 +13,12 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
   const [siteSettings, setSiteSettings] = useState(null);
 
   useEffect(() => {
-    // Fetch global site settings
-    const fetchSettings = async () => {
-      try {
-        const { data } = await supabase.from('site_settings').select('*').eq('id', 1).single();
-        if (data) setSiteSettings(data);
-      } catch (err) {
-        console.warn('Error fetching site settings for footer:', err);
-      }
-    };
-    fetchSettings();
+    let active = true;
+    // Fetch shared global site settings
+    getSiteSettings().then((data) => {
+      if (active && data) setSiteSettings(data);
+    });
+    return () => { active = false; };
   }, []);
 
   const handleFooterNav = (e, page, section = '') => {
@@ -43,17 +39,18 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
               onClick={(e) => handleFooterNav(e, 'home', 'hero')}
             >
               <div className="logo-image-wrap footer-logo-wrap">
-                <picture style={{ display: 'contents' }}>
+                <picture style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
                   <source
                     type="image/webp"
-                    srcSet="/assets/logo/night-owls-logo-40.webp 1x, /assets/logo/night-owls-logo-80.webp 2x"
+                    srcSet="/assets/logo/syvorah-logo-white-80.webp 1x, /assets/logo/syvorah-logo-white-224.webp 2x"
                   />
-                  <img src="/assets/logo/night owls logo.png" alt="Night Owls Studio Logo" className="nav-logo-img" width="40" height="40" loading="lazy" decoding="async" />
+                  <img src="/assets/logo/syvorah-logo-white-80.webp" alt="The Syvorah Ventures Logo" className="nav-logo-img" width="40" height="40" decoding="async" />
                 </picture>
               </div>
-              <div className="brand-text">
-                <span className="brand-title text-white">Night Owls</span>
-                <span className="brand-tag">Studio</span>
+              <div className="brand-text footer-brand-text">
+                <span className="brand-overline">The</span>
+                <span className="brand-title text-white">SYVORAH</span>
+                <span className="brand-tag">Ventures</span>
               </div>
             </a>
             <p className="footer-bio">
@@ -85,7 +82,7 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
           </div>
 
           <div className="footer-links-col">
-            <h4 className="footer-heading">Navigation</h4>
+            <h2 className="footer-heading">Navigation</h2>
             <ul className="footer-links">
               <li><a href="/" onClick={(e) => handleFooterNav(e, 'home', 'hero')}>Home</a></li>
               <li><a href="/#about" onClick={(e) => handleFooterNav(e, 'home', 'about')}>About</a></li>
@@ -100,7 +97,7 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
           </div>
 
           <div className="footer-links-col">
-            <h4 className="footer-heading">Services</h4>
+            <h2 className="footer-heading">Services</h2>
             <ul className="footer-links">
               <li><a href="#contact" onClick={(e) => { e.preventDefault(); onSelectService && onSelectService('Website Development'); }}>Website Development</a></li>
               <li><a href="#contact" onClick={(e) => { e.preventDefault(); onSelectService && onSelectService('UI/UX Design'); }}>UI/UX Design</a></li>
@@ -115,7 +112,7 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
           </div>
 
           <div className="footer-contact-col">
-            <h4 className="footer-heading">Direct Connect</h4>
+            <h2 className="footer-heading">Direct Connect</h2>
             <ul className="footer-contact-list">
               <li><Phone size={16} /> <a href={`tel:${siteSettings?.whatsapp || FALLBACK_WHATSAPP}`} style={{ color: 'inherit' }}>{siteSettings?.phone || FALLBACK_PHONE}</a></li>
               <li><MessageCircle size={16} /> <a href={`https://wa.me/${siteSettings?.whatsapp || FALLBACK_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>WhatsApp Support</a></li>
@@ -127,7 +124,7 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
 
         <div className="footer-bottom">
           <p className="footer-copyright">
-            &copy; <span id="currentYear">{currentYear}</span> <strong>Night Owls Studio</strong>. All rights reserved.
+            &copy; <span id="currentYear">{currentYear}</span> <strong>The Syvorah Ventures</strong>. All rights reserved.
           </p>
           <div className="footer-legal">
             <button className="legal-btn" onClick={() => onOpenPolicy('privacy')}>Privacy Policy</button>

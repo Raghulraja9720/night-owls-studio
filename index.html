@@ -3,25 +3,103 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Night Owls Studio — Digital Flagship &amp; Web Engineering Collective</title>
-  <meta name="description" content="Night Owls Studio architects bespoke digital flagships, high-conversion landing pages, and scalable web systems with sub-second performance. We work while you sleep." />
+  <title>The Syvorah Ventures | Web Development &amp; Digital Marketing</title>
+  <meta name="description" content="The Syvorah Ventures helps businesses grow online with professional website development, digital marketing, lead generation, creative design and branding services." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="google-site-verification" content="hbJZQRifCYhIpB1m_7kqYKua6DI3VaYv1WXNw1uk-p4" />
-  
-  <!-- Open Graph -->
-  <meta property="og:title" content="Night Owls Studio — Digital Flagship &amp; Web Engineering Collective" />
-  <meta property="og:description" content="Your digital presence engineered to command trust. High-performing websites &amp; bespoke conversion architectures." />
-  <meta property="og:image" content="/assets/logo/night owls logo.png" />
+  <meta name="theme-color" content="#EDEDED" />
+  <link rel="canonical" href="https://night-owls-studio.vercel.app/" />
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="/assets/logo/night owls logo.png" />
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:title" content="The Syvorah Ventures | Web Development &amp; Digital Marketing" />
+  <meta property="og:description" content="The Syvorah Ventures helps businesses grow online with professional website development, digital marketing, lead generation, creative design and branding services." />
+  <meta property="og:url" content="https://night-owls-studio.vercel.app/" />
+  <meta property="og:site_name" content="The Syvorah Ventures" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://night-owls-studio.vercel.app/assets/logo/syvorah-og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="The Syvorah Ventures official brand emblem and silver wave identity" />
 
-  <!-- Preload Critical Logo Image for Fast LCP -->
-  <link rel="preload" as="image" href="/assets/logo/night-owls-logo-224.webp" type="image/webp" fetchpriority="high" />
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="The Syvorah Ventures | Web Development &amp; Digital Marketing" />
+  <meta name="twitter:description" content="Professional website development, digital marketing, Meta Ads, SEO, and creative branding by The Syvorah Ventures." />
+  <meta name="twitter:image" content="https://night-owls-studio.vercel.app/assets/logo/syvorah-og-cover.png" />
+  <meta name="twitter:image:alt" content="The Syvorah Ventures official brand emblem and silver wave identity" />
 
-  <!-- Google Fonts -->
+  <!-- Favicons & App Icons -->
+  <link rel="icon" type="image/png" href="/assets/logo/syvorah-favicon.png" />
+  <link rel="icon" type="image/webp" sizes="112x112" href="/assets/logo/syvorah-logo-112.webp" />
+  <link rel="apple-touch-icon" href="/assets/logo/syvorah-favicon.png" />
+
+  <!-- Structured Data (Organization, ProfessionalService, WebSite) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://night-owls-studio.vercel.app/#organization",
+        "name": "The Syvorah Ventures",
+        "url": "https://night-owls-studio.vercel.app/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://night-owls-studio.vercel.app/assets/logo/syvorah-logo.png"
+        },
+        "email": "contact.nightowls.team@gmail.com",
+        "telephone": "+91-85318-07705",
+        "sameAs": [
+          "https://www.instagram.com/night_owls_studios/"
+        ]
+      },
+      {
+        "@type": "ProfessionalService",
+        "@id": "https://night-owls-studio.vercel.app/#service",
+        "name": "The Syvorah Ventures",
+        "url": "https://night-owls-studio.vercel.app/",
+        "image": "https://night-owls-studio.vercel.app/assets/logo/syvorah-og-cover.png",
+        "description": "The Syvorah Ventures designs professional websites, runs digital ad campaigns, and creates branding that helps businesses attract and connect with customers.",
+        "email": "contact.nightowls.team@gmail.com",
+        "telephone": "+91-85318-07705",
+        "areaServed": "IN",
+        "parentOrganization": {
+          "@id": "https://night-owls-studio.vercel.app/#organization"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://night-owls-studio.vercel.app/#website",
+        "url": "https://night-owls-studio.vercel.app/",
+        "name": "The Syvorah Ventures",
+        "publisher": {
+          "@id": "https://night-owls-studio.vercel.app/#organization"
+        },
+        "inLanguage": "en-IN"
+      }
+    ]
+  }
+  </script>
+
+  <!-- Preload Critical Logo Image -->
+  <link rel="preload" as="image" href="/assets/logo/syvorah-logo-224.webp" type="image/webp" fetchpriority="high" />
+
+  <!-- Google Fonts: Cormorant Garamond, Inter & Manrope (non-render-blocking) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link
+    rel="preload"
+    as="style"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700&display=swap"
+    onload="this.onload=null;this.rel='stylesheet'"
+  />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
 
   <!-- Supabase Assets / API -->
   <link rel="preconnect" href="https://gudtspfhikyqovvujobl.supabase.co" crossorigin />

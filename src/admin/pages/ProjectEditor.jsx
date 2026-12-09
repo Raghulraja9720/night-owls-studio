@@ -13,7 +13,6 @@ import {
   Eye,
   Plus,
   X,
-  AlertTriangle,
   AlertCircle,
   CheckCircle2,
   Search,
@@ -331,8 +330,8 @@ export default function ProjectEditor() {
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '0.875rem 1.25rem', marginBottom: '1.25rem',
-          background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)',
-          borderRadius: '8px', color: '#6ee7b7', fontSize: '0.9rem'
+          background: '#f0fdf4', border: '1px solid #bbf7d0',
+          borderRadius: '8px', color: '#15803d', fontSize: '0.9rem', fontWeight: 500
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <CheckCircle2 size={18} />
@@ -343,7 +342,7 @@ export default function ProjectEditor() {
               href={`/work/${formData.slug || id}?preview=true`}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: '#fbbf24', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+              style={{ color: '#000000', textDecoration: 'underline', fontWeight: 600, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
             >
               <span>View Live / Preview</span>
               <ExternalLink size={13} />
@@ -357,8 +356,8 @@ export default function ProjectEditor() {
         <div style={{
           display: 'flex', alignItems: 'center', gap: '0.5rem',
           padding: '0.875rem 1.25rem', marginBottom: '1.25rem',
-          background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)',
-          borderRadius: '8px', color: '#fca5a5', fontSize: '0.9rem'
+          background: '#fef2f2', border: '1px solid #fecaca',
+          borderRadius: '8px', color: '#dc2626', fontSize: '0.9rem', fontWeight: 500
         }}>
           <AlertCircle size={18} style={{ flexShrink: 0 }} />
           <span>{errorMessage}</span>
@@ -459,7 +458,7 @@ export default function ProjectEditor() {
           {activeTab === 'tech' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
               <div>
-                <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'white', display: 'block', marginBottom: '0.5rem' }}>
+                <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--admin-text-strong)', display: 'block', marginBottom: '0.5rem' }}>
                   Technologies &amp; Tools
                 </label>
                 <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-muted)', margin: '0 0 1rem 0' }}>
@@ -467,7 +466,7 @@ export default function ProjectEditor() {
                 </p>
 
                 {/* Tag Pills */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', minHeight: '40px', padding: '0.5rem', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', minHeight: '40px', padding: '0.5rem', background: 'var(--admin-bg)', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
                   {formData.technologies && formData.technologies.length > 0 ? (
                     formData.technologies.map((tech, idx) => (
                       <span
@@ -475,8 +474,8 @@ export default function ProjectEditor() {
                         style={{
                           display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
                           padding: '0.35rem 0.65rem', borderRadius: '6px',
-                          background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.3)',
-                          color: '#fbbf24', fontSize: '0.85rem', fontWeight: 500
+                          background: '#1A1A1A', border: '1px solid #000000',
+                          color: '#FFFFFF', fontSize: '0.85rem', fontWeight: 500
                         }}
                       >
                         <span>{tech}</span>
@@ -484,7 +483,7 @@ export default function ProjectEditor() {
                           type="button"
                           onClick={() => handleRemoveTech(tech)}
                           aria-label={`Remove ${tech}`}
-                          style={{ background: 'none', border: 'none', color: '#fbbf24', cursor: 'pointer', padding: 0, display: 'flex' }}
+                          style={{ background: 'none', border: 'none', color: '#E5E5E5', cursor: 'pointer', padding: 0, display: 'flex' }}
                         >
                           <X size={14} />
                         </button>
@@ -530,26 +529,26 @@ export default function ProjectEditor() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', width: '100%' }}>
               {/* URL-Only Workflow & Local Screenshot Limitation Notice */}
               <div style={{
-                background: 'rgba(59, 130, 246, 0.08)',
-                border: '1px solid rgba(59, 130, 246, 0.25)',
+                background: 'var(--admin-bg)',
+                border: '1px solid var(--admin-border-strong)',
                 borderRadius: '8px',
                 padding: '0.85rem 1rem',
                 fontSize: '0.82rem',
-                color: '#e2e8f0',
+                color: 'var(--admin-text-secondary)',
                 lineHeight: 1.5
               }}>
-                <strong style={{ color: '#93c5fd', display: 'block', marginBottom: '0.2rem' }}>
+                <strong style={{ color: 'var(--admin-text-strong)', display: 'block', marginBottom: '0.2rem' }}>
                   URL-Only Image Workflow:
                 </strong>
                 Paste public image URLs from any host (Unsplash, Cloudinary, ImgBB, custom CDN, signed URLs, or Supabase Storage). No uploads to GitHub or repository files required.
-                <div style={{ marginTop: '0.35rem', color: '#cbd5e1' }}>
+                <div style={{ marginTop: '0.35rem', color: 'var(--admin-text-secondary)' }}>
                   <strong>Important limitation:</strong> A URL-only workflow requires an accessible public URL. If an image exists only on your device (e.g. local screenshot), host it on an external service before pasting. Also note that webpage share links (Google Drive viewer, Dropbox share page, Imgur gallery) return HTML and cannot be decoded inside image tags.
                 </div>
               </div>
 
               {/* SECTION: COVER IMAGE */}
               <div style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--admin-border)' }}>
-                <h3 style={{ fontSize: '1.05rem', color: 'white', margin: '0 0 0.5rem 0' }}>
+                <h3 style={{ fontSize: '1.05rem', color: 'var(--admin-text-strong)', margin: '0 0 0.5rem 0' }}>
                   Cover Image
                 </h3>
                 <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-muted)', margin: '0 0 1rem 0' }}>
@@ -582,7 +581,7 @@ export default function ProjectEditor() {
 
               {/* SECTION: GALLERY IMAGES */}
               <div>
-                <h3 style={{ fontSize: '1.05rem', color: 'white', margin: '0 0 0.5rem 0' }}>
+                <h3 style={{ fontSize: '1.05rem', color: 'var(--admin-text-strong)', margin: '0 0 0.5rem 0' }}>
                   Gallery Images ({formData.images?.length || 0})
                 </h3>
                 <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-muted)', margin: '0 0 1rem 0' }}>
@@ -635,9 +634,9 @@ export default function ProjectEditor() {
                 {/* Line validation feedback */}
                 {galleryAnalysis.hasErrors && (
                   <div style={{
-                    padding: '0.75rem 1rem', background: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px',
-                    color: '#fca5a5', fontSize: '0.85rem', marginBottom: '1rem'
+                    padding: '0.75rem 1rem', background: '#fef2f2',
+                    border: '1px solid #fecaca', borderRadius: '8px',
+                    color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem'
                   }}>
                     <div style={{ fontWeight: 600, marginBottom: '0.25rem' }}>⚠️ Invalid Gallery URLs detected:</div>
                     <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
@@ -651,7 +650,7 @@ export default function ProjectEditor() {
                 {/* Gallery Previews Grid */}
                 {formData.images && formData.images.filter(Boolean).length > 0 && (
                   <div>
-                    <span style={{ fontSize: '0.85rem', color: 'white', fontWeight: 600, display: 'block', marginBottom: '0.75rem' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--admin-text-strong)', fontWeight: 600, display: 'block', marginBottom: '0.75rem' }}>
                       Gallery Preview ({formData.images.filter(Boolean).length} items)
                     </span>
                     <div style={{
@@ -751,7 +750,7 @@ export default function ProjectEditor() {
                   rows={4}
                   value={formData.solution || ''}
                   onChange={e => setFormData({ ...formData, solution: e.target.value })}
-                  placeholder="How did Night Owls Studio engineer the solution? Highlight architecture, design patterns, and workflows."
+                  placeholder="How did The Syvorah Ventures engineer the solution? Highlight architecture, design patterns, and workflows."
                 />
               </div>
 
@@ -780,7 +779,7 @@ export default function ProjectEditor() {
                   className="admin-input"
                   value={formData.seo_title || ''}
                   onChange={e => setFormData({ ...formData, seo_title: e.target.value })}
-                  placeholder="e.g. Sai Indirabala Furniture — Case Study | Night Owls Studio"
+                  placeholder="e.g. Sai Indirabala Furniture — Case Study | The Syvorah Ventures"
                 />
               </div>
 
@@ -798,7 +797,7 @@ export default function ProjectEditor() {
 
               {/* Google Search Snippet Preview */}
               <div style={{
-                background: 'rgba(255, 255, 255, 0.02)',
+                background: 'var(--admin-bg)',
                 border: '1px solid var(--admin-border)',
                 borderRadius: '8px',
                 padding: '1.25rem'
@@ -806,14 +805,14 @@ export default function ProjectEditor() {
                 <span style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
                   Google Search Snippet Preview
                 </span>
-                <div style={{ color: '#8ab4f8', fontSize: '1.1rem', fontWeight: 500, marginBottom: '0.2rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {formData.seo_title || formData.title || 'Project Title — Case Study'} | Night Owls Studio
+                <div style={{ color: '#1a0dab', fontSize: '1.1rem', fontWeight: 500, marginBottom: '0.2rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {formData.seo_title || formData.title || 'Project Title — Case Study'} | The Syvorah Ventures
                 </div>
-                <div style={{ color: '#22c55e', fontSize: '0.78rem', marginBottom: '0.35rem' }}>
-                  https://nightowlsstudio.com/work/{formData.slug || 'project-slug'}
+                <div style={{ color: '#15803d', fontSize: '0.78rem', marginBottom: '0.35rem' }}>
+                  https://night-owls-studio.vercel.app/work/{formData.slug || 'project-slug'}
                 </div>
-                <div style={{ color: '#94a3b8', fontSize: '0.85rem', lineHeight: 1.4 }}>
-                  {formData.seo_description || formData.short_description || 'Explore the technical architecture and digital case study designed by Night Owls Studio.'}
+                <div style={{ color: 'var(--admin-text-secondary)', fontSize: '0.85rem', lineHeight: 1.4 }}>
+                  {formData.seo_description || formData.short_description || 'Explore the technical architecture and digital case study designed by The Syvorah Ventures.'}
                 </div>
               </div>
             </div>
@@ -849,7 +848,7 @@ export default function ProjectEditor() {
               </div>
 
               <div className="admin-form-group">
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', color: 'white' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', color: 'var(--admin-text-strong)' }}>
                   <input
                     type="checkbox"
                     checked={formData.featured}

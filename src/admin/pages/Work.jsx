@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Search, Edit2, Trash2, MoreVertical, ExternalLink } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 
@@ -96,7 +96,7 @@ export default function Work() {
                         borderRadius: '999px', 
                         fontSize: '0.75rem',
                         fontWeight: 600,
-                        background: project.status === 'PUBLISHED' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(255, 255, 255, 0.1)',
+                        background: project.status === 'PUBLISHED' ? '#f0fdf4' : 'var(--admin-bg-secondary)',
                         color: project.status === 'PUBLISHED' ? 'var(--admin-success)' : 'var(--admin-text-muted)',
                         whiteSpace: 'nowrap'
                       }}>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Save, CheckCircle2, Loader2, Globe, Phone, Mail, Instagram, Facebook, Linkedin, Code } from 'lucide-react';
+import { Save, CheckCircle2, Loader2, Globe, Phone, Instagram, Facebook, Linkedin, Code } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { invalidateSiteSettingsCache } from '../../lib/siteSettingsCache';
 
 export default function Settings() {
   const [settings, setSettings] = useState({
@@ -66,6 +67,7 @@ export default function Settings() {
         
       if (error) throw error;
       
+      invalidateSiteSettingsCache();
       setSuccess('Settings saved successfully. Changes are now live on the public website.');
       setTimeout(() => setSuccess(''), 5000);
     } catch (error) {
@@ -96,7 +98,7 @@ export default function Settings() {
           <div style={{ color: 'var(--admin-warning)', marginBottom: '1rem' }}>
             <Code size={48} />
           </div>
-          <h2 style={{ color: 'white', marginBottom: '1rem' }}>Database Setup Required</h2>
+          <h2 style={{ color: 'var(--admin-text-strong)', marginBottom: '1rem' }}>Database Setup Required</h2>
           <p style={{ color: 'var(--admin-text-muted)' }}>{dbError}</p>
         </div>
       </div>
@@ -113,7 +115,7 @@ export default function Settings() {
         
         {/* General Settings */}
         <div className="admin-card">
-          <h2 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <h2 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'var(--admin-text-strong)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Globe size={18} /> General Information
           </h2>
           
@@ -126,7 +128,7 @@ export default function Settings() {
                 className="admin-input" 
                 value={settings.studio_name || ''}
                 onChange={handleChange}
-                placeholder="Night Owls Studio" 
+                placeholder="The Syvorah Ventures" 
               />
             </div>
             
@@ -146,8 +148,8 @@ export default function Settings() {
 
         {/* Contact Numbers */}
         <div className="admin-card">
-          <h2 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Phone size={18} /> Phone & WhatsApp
+          <h2 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'var(--admin-text-strong)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Phone size={18} /> Phone &amp; WhatsApp
           </h2>
           
           <div className="admin-editor-subgrid">
@@ -178,7 +180,7 @@ export default function Settings() {
 
         {/* Social Links */}
         <div className="admin-card">
-          <h2 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <h2 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'var(--admin-text-strong)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Instagram size={18} /> Social Media Links
           </h2>
           
@@ -226,7 +228,7 @@ export default function Settings() {
 
         {/* SEO */}
         <div className="admin-card">
-          <h2 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <h2 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: 'var(--admin-text-strong)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Globe size={18} /> Search Engine Optimization
           </h2>
           

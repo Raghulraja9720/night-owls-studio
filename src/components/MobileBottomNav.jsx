@@ -1,7 +1,11 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 import { Home, Layers, Briefcase, Users, Mail } from 'lucide-react';
 
 export default function MobileBottomNav({ currentPage, onNavigate }) {
+  const location = useLocation();
+  const currentHash = location.hash;
+
   const handleNavClick = (e, page, section = '') => {
     e.preventDefault();
     if (onNavigate) {
@@ -10,10 +14,10 @@ export default function MobileBottomNav({ currentPage, onNavigate }) {
   };
 
   return (
-    <div className="mobile-bottom-nav">
+    <nav className="mobile-bottom-nav" aria-label="Mobile quick navigation">
       <a 
         href="/" 
-        className={`mobile-nav-item ${currentPage === 'home' && (!window.location.hash || window.location.hash === '#hero') ? 'active' : ''}`}
+        className={`mobile-nav-item ${currentPage === 'home' && (!currentHash || currentHash === '#hero') ? 'active' : ''}`}
         onClick={(e) => handleNavClick(e, 'home', 'hero')}
       >
         <div className="mobile-nav-inner">
@@ -24,7 +28,7 @@ export default function MobileBottomNav({ currentPage, onNavigate }) {
       
       <a 
         href="/services" 
-        className={`mobile-nav-item ${currentPage === 'services' || (currentPage === 'home' && window.location.hash === '#services') ? 'active' : ''}`}
+        className={`mobile-nav-item ${currentPage === 'services' || (currentPage === 'home' && currentHash === '#services') ? 'active' : ''}`}
         onClick={(e) => handleNavClick(e, 'services')}
       >
         <div className="mobile-nav-inner">
@@ -46,7 +50,7 @@ export default function MobileBottomNav({ currentPage, onNavigate }) {
       
       <a 
         href="/team" 
-        className={`mobile-nav-item ${currentPage === 'team' || (currentPage === 'home' && window.location.hash === '#team') ? 'active' : ''}`}
+        className={`mobile-nav-item ${currentPage === 'team' || (currentPage === 'home' && currentHash === '#team') ? 'active' : ''}`}
         onClick={(e) => handleNavClick(e, 'team')}
       >
         <div className="mobile-nav-inner">
@@ -57,7 +61,7 @@ export default function MobileBottomNav({ currentPage, onNavigate }) {
       
       <a 
         href="/contact" 
-        className={`mobile-nav-item ${currentPage === 'contact' || (currentPage === 'home' && window.location.hash === '#contact') ? 'active' : ''}`}
+        className={`mobile-nav-item ${currentPage === 'contact' || (currentPage === 'home' && currentHash === '#contact') ? 'active' : ''}`}
         onClick={(e) => handleNavClick(e, 'contact')}
       >
         <div className="mobile-nav-inner">
@@ -65,6 +69,6 @@ export default function MobileBottomNav({ currentPage, onNavigate }) {
           <span>Contact</span>
         </div>
       </a>
-    </div>
+    </nav>
   );
 }

@@ -63,7 +63,7 @@ export default function Process({ onExploreWorks }) {
                 </div>
 
                 <div className="step-card-content">
-                  <h4 className="step-heading">{step.title}</h4>
+                  <h3 className="step-heading">{step.title}</h3>
                   <p className="step-desc">{step.desc}</p>
                 </div>
 

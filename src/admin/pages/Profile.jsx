@@ -120,7 +120,7 @@ export default function Profile() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', minWidth: 0, width: '100%' }}>
           
           <div className="admin-card">
-            <h2 style={{ fontSize: '1.15rem', marginBottom: '1.25rem', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
+            <h2 style={{ fontSize: '1.15rem', marginBottom: '1.25rem', color: 'var(--admin-text-strong)', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
               <User size={18} color="var(--admin-accent)" /> Account Details
             </h2>
             
@@ -147,7 +147,7 @@ export default function Profile() {
                   <div style={{ color: 'var(--admin-text-muted)', fontSize: '0.8rem', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Mail size={13} /> Primary Email
                   </div>
-                  <div style={{ color: 'white', fontWeight: 600, fontSize: '0.95rem', wordBreak: 'break-all', overflowWrap: 'anywhere' }}>
+                  <div style={{ color: 'var(--admin-text-strong)', fontWeight: 600, fontSize: '0.95rem', wordBreak: 'break-all', overflowWrap: 'anywhere' }}>
                     {user?.email}
                   </div>
                 </div>
@@ -159,7 +159,7 @@ export default function Profile() {
                   <div style={{ color: 'var(--admin-text-muted)', fontSize: '0.8rem', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Shield size={14} color="var(--admin-accent)" /> Role
                   </div>
-                  <div style={{ color: 'white', fontWeight: 600, fontSize: '0.95rem' }}>
+                  <div style={{ color: 'var(--admin-text-strong)', fontWeight: 600, fontSize: '0.95rem' }}>
                     Super Admin
                   </div>
                 </div>
@@ -168,7 +168,7 @@ export default function Profile() {
                   <div style={{ color: 'var(--admin-text-muted)', fontSize: '0.8rem', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Calendar size={14} color="var(--admin-accent)" /> Created
                   </div>
-                  <div style={{ color: 'white', fontWeight: 600, fontSize: '0.95rem', wordBreak: 'break-word' }}>
+                  <div style={{ color: 'var(--admin-text-strong)', fontWeight: 600, fontSize: '0.95rem', wordBreak: 'break-word' }}>
                     {user?.created_at ? new Date(user.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'N/A'}
                   </div>
                 </div>
@@ -179,7 +179,7 @@ export default function Profile() {
                 <div style={{ color: 'var(--admin-text-muted)', fontSize: '0.8rem', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <Clock size={14} color="var(--admin-accent)" /> Last Login
                 </div>
-                <div style={{ color: 'white', fontWeight: 600, fontSize: '0.95rem', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+                <div style={{ color: 'var(--admin-text-strong)', fontWeight: 600, fontSize: '0.95rem', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                   {user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Active now'}
                 </div>
               </div>
@@ -193,7 +193,7 @@ export default function Profile() {
           
           {/* Personal Information */}
           <div className="admin-card">
-            <h2 style={{ fontSize: '1.15rem', marginBottom: '1.25rem', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
+            <h2 style={{ fontSize: '1.15rem', marginBottom: '1.25rem', color: 'var(--admin-text-strong)', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
               <User size={18} color="var(--admin-accent)" /> Personal Information
             </h2>
             
@@ -227,7 +227,7 @@ export default function Profile() {
 
           {/* Update Password */}
           <div className="admin-card">
-            <h2 style={{ fontSize: '1.15rem', marginBottom: '1.25rem', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
+            <h2 style={{ fontSize: '1.15rem', marginBottom: '1.25rem', color: 'var(--admin-text-strong)', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
               <Key size={18} color="var(--admin-accent)" /> Update Password
             </h2>
             
