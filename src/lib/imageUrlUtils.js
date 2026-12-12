@@ -442,3 +442,67 @@ export async function prepareTeamPhotoForUpload(file, maxEdge = 1200) {
     return file;
   }
 }
+
+/**
+ * Encodes a team photo as a compact WebP/JPEG Data URL (max 480px) so uploads
+ * still succeed seamlessly when a Supabase Storage bucket is not provisioned.
+ */
+export async function prepareTeamPhotoDataUrl(file, maxEdge = 480) {
+  if (!file) return '';
+  let source = null;
+  let width = 0;
+  let height = 0;
+
+  try {
+    if (typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      width = bitmap.width;
+      height = bitmap.height;
+      source = bitmap;
+    } else {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = url;
+        });
+        width = img.naturalWidth;
+        height = img.naturalHeight;
+        source = img;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    if (width > 0 && height > 0) {
+      const longest = Math.max(width, height);
+      const scale = Math.min(1, maxEdge / longest);
+      const targetW = Math.max(1, Math.round(width * scale));
+      const targetH = Math.max(1, Math.round(height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(source, 0, 0, targetW, targetH);
+      if (source && typeof source.close === 'function') source.close();
+
+      const webpDataUrl = canvas.toDataURL('image/webp', 0.84);
+      if (webpDataUrl && webpDataUrl.startsWith('data:image/webp')) {
+        return webpDataUrl;
+      }
+      return canvas.toDataURL('image/jpeg', 0.85);
+    }
+  } catch {
+    if (source && typeof source.close === 'function') source.close();
+  }
+
+  // Fallback raw FileReader if canvas encoding failed
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(new Error('Could not read selected image file.'));
+    reader.readAsDataURL(file);
+  });
+}

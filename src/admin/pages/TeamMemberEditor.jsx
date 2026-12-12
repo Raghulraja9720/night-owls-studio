@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon, Upload, Trash2, Crop } from 'lucide-react';
+import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon, Upload, Trash2, Crop, Minus, Plus, RotateCcw, AlertCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import {
   DEFAULT_PHOTO_FRAME,
   parsePhotoFrame,
   buildPhotoFrameUrl,
   getPhotoFrameImgStyle,
-  prepareTeamPhotoForUpload
+  prepareTeamPhotoForUpload,
+  prepareTeamPhotoDataUrl
 } from '../../lib/imageUrlUtils';
 import PhotoCropModal from '../components/PhotoCropModal';
 import { ExpandingButton, TabIndicator, UndoToast } from '../../components/motion/MotionPrimitives';
@@ -53,6 +54,9 @@ export default function TeamMemberEditor() {
 
   const [skillInput, setSkillInput] = useState('');
   const [undoItem, setUndoItem] = useState(null);
+  const [totalMembersCount, setTotalMembersCount] = useState(0);
+  const [autoNextOrder, setAutoNextOrder] = useState(1);
+  const [saveError, setSaveError] = useState('');
   const tabsRef = useRef(null);
   const undoTimerRef = useRef(null);
 
@@ -63,17 +67,40 @@ export default function TeamMemberEditor() {
   }, []);
 
   useEffect(() => {
-    if (id) {
-      const fetchMember = async () => {
-        const { data, error } = await supabase.from('team_members').select('*').eq('id', id).single();
-        if (data && !error) {
-          setFormData(data);
-          setOriginalImageUrl(data.image_url || '');
-          setPhotoFrame(parsePhotoFrame(data.image_url || ''));
+    let active = true;
+    const loadMemberAndOrder = async () => {
+      try {
+        const { data: allMembers } = await supabase
+          .from('team_members')
+          .select('id, display_order')
+          .order('display_order', { ascending: true });
+
+        if (active && Array.isArray(allMembers)) {
+          const maxOrder = allMembers.reduce((max, m) => Math.max(max, Number(m.display_order) || 0), 0);
+          const nextOrder = Math.max(allMembers.length + 1, maxOrder + 1);
+          setTotalMembersCount(allMembers.length);
+          setAutoNextOrder(nextOrder);
+          if (!id) {
+            setFormData((prev) => ({ ...prev, display_order: nextOrder }));
+          }
         }
-      };
-      fetchMember();
-    }
+
+        if (id) {
+          const { data, error } = await supabase.from('team_members').select('*').eq('id', id).single();
+          if (active && data && !error) {
+            setFormData(data);
+            setOriginalImageUrl(data.image_url || '');
+            setPhotoFrame(parsePhotoFrame(data.image_url || ''));
+          }
+        }
+      } catch (err) {
+        console.error('Error loading team member data:', err);
+      }
+    };
+    loadMemberAndOrder();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   // Keep refs synced for reliable unmount cleanup without premature revocation
@@ -195,35 +222,86 @@ export default function TeamMemberEditor() {
     }
   };
 
-  const handleSave = async () => {
-    setLoading(true);
-    setPhotoError('');
-    try {
-      const payload = { ...formData };
-      const oldStoragePath = extractTeamStoragePath(originalImageUrl);
+  const isBucketMissingError = (err) => {
+    if (!err) return false;
+    const msg = String(err.message || err.error || '').toLowerCase();
+    return msg.includes('bucket not found') || msg.includes('not found') || err.statusCode === '404' || err.status === 404;
+  };
 
-      if (photoFile) {
-        const uploadFile = await prepareTeamPhotoForUpload(photoFile);
-        const ext = (uploadFile.name.split('.').pop() || 'webp').toLowerCase().replace(/[^a-z0-9]/g, '') || 'webp';
-        const safeName = (formData.name || 'member')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, '') || 'member';
-        const filePath = `team/${safeName}-${Date.now()}.${ext}`;
+  const uploadTeamPhotoWithFallback = async (file, memberName) => {
+    const uploadFile = await prepareTeamPhotoForUpload(file);
+    const ext = (uploadFile.name.split('.').pop() || 'webp').toLowerCase().replace(/[^a-z0-9]/g, '') || 'webp';
+    const safeName =
+      (memberName || 'member')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'member';
+    const filePath = `team/${safeName}-${Date.now()}.${ext}`;
 
-        const { error: uploadError } = await supabase.storage
+    let { error: uploadError } = await supabase.storage
+      .from('media')
+      .upload(filePath, uploadFile, {
+        cacheControl: '31536000',
+        upsert: false
+      });
+
+    if (uploadError && isBucketMissingError(uploadError)) {
+      // Attempt to provision the 'media' bucket automatically if permitted
+      const { error: bucketErr } = await supabase.storage.createBucket('media', { public: true });
+      if (!bucketErr) {
+        const retryRes = await supabase.storage
           .from('media')
           .upload(filePath, uploadFile, {
             cacheControl: '31536000',
             upsert: false
           });
+        uploadError = retryRes.error;
+      }
+    }
 
-        if (uploadError) throw uploadError;
+    if (!uploadError) {
+      const { data: pubData } = supabase.storage.from('media').getPublicUrl(filePath);
+      return { url: pubData?.publicUrl || '', filePath };
+    }
 
-        const { data: pubData } = supabase.storage.from('media').getPublicUrl(filePath);
-        payload.image_url = pubData?.publicUrl ? buildPhotoFrameUrl(pubData.publicUrl, photoFrame) : '';
+    // If the 'media' storage bucket does not exist on this Supabase project,
+    // encode an optimized 480px WebP Data URL so saving still succeeds cleanly.
+    if (isBucketMissingError(uploadError)) {
+      const dataUrl = await prepareTeamPhotoDataUrl(file, 480);
+      if (dataUrl) {
+        return { url: dataUrl, filePath: null };
+      }
+    }
 
-        if (oldStoragePath && oldStoragePath !== filePath) {
+    throw uploadError;
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    setPhotoError('');
+    setSaveError('');
+    try {
+      if (!formData.name?.trim()) {
+        setActiveTab('overview');
+        throw new Error('Full Name is required.');
+      }
+      if (!formData.role?.trim()) {
+        setActiveTab('overview');
+        throw new Error('Role is required.');
+      }
+
+      const payload = {
+        ...formData,
+        name: formData.name.trim(),
+        role: formData.role.trim()
+      };
+      const oldStoragePath = extractTeamStoragePath(originalImageUrl);
+
+      if (photoFile) {
+        const { url: uploadedUrl, filePath } = await uploadTeamPhotoWithFallback(photoFile, payload.name);
+        payload.image_url = uploadedUrl ? buildPhotoFrameUrl(uploadedUrl, photoFrame) : '';
+
+        if (oldStoragePath && filePath && oldStoragePath !== filePath) {
           await supabase.storage.from('media').remove([oldStoragePath]).catch(() => {});
         }
       } else if (payload.image_url) {
@@ -231,6 +309,44 @@ export default function TeamMemberEditor() {
       } else if (oldStoragePath) {
         await supabase.storage.from('media').remove([oldStoragePath]).catch(() => {});
       }
+
+      // Automatic + manual conflict-free display_order management (1..N)
+      const { data: allRows, error: listErr } = await supabase
+        .from('team_members')
+        .select('id, display_order, created_at')
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (listErr) throw listErr;
+
+      const others = (allRows || []).filter((row) => isNew || row.id !== id);
+      const maxSlots = others.length + 1;
+      const requestedRaw = parseInt(payload.display_order, 10);
+      const targetOrder = Number.isFinite(requestedRaw)
+        ? Math.min(maxSlots, Math.max(1, requestedRaw))
+        : maxSlots;
+
+      const placeholder = { id: '__CURRENT__', isCurrent: true };
+      const reordered = [...others];
+      reordered.splice(targetOrder - 1, 0, placeholder);
+
+      const shiftedUpdates = [];
+      reordered.forEach((row, idx) => {
+        const nextOrder = idx + 1;
+        if (!row.isCurrent && Number(row.display_order) !== nextOrder) {
+          shiftedUpdates.push(
+            supabase.from('team_members').update({ display_order: nextOrder }).eq('id', row.id)
+          );
+        }
+      });
+
+      if (shiftedUpdates.length > 0) {
+        const shiftResults = await Promise.all(shiftedUpdates);
+        const shiftErr = shiftResults.find((r) => r.error)?.error;
+        if (shiftErr) throw shiftErr;
+      }
+
+      payload.display_order = targetOrder;
 
       if (isNew) {
         const { error } = await supabase.from('team_members').insert([payload]);
@@ -243,8 +359,8 @@ export default function TeamMemberEditor() {
     } catch (error) {
       console.error('Error saving team member:', error);
       const message = error?.message || 'Failed to save team member. Please check console.';
+      setSaveError(message);
       setPhotoError(message);
-      alert(message);
     } finally {
       setLoading(false);
     }
@@ -280,6 +396,15 @@ export default function TeamMemberEditor() {
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
   };
 
+  const maxOrderBound = isNew ? Math.max(1, totalMembersCount + 1) : Math.max(1, totalMembersCount || 1);
+  const adjustOrder = (delta) => {
+    setFormData((prev) => {
+      const current = parseInt(prev.display_order, 10) || 1;
+      const next = Math.min(maxOrderBound, Math.max(1, current + delta));
+      return { ...prev, display_order: next };
+    });
+  };
+
   return (
     <div className="admin-team-editor" style={{ width: '100%', minWidth: 0 }}>
       <div className="admin-page-header">
@@ -300,6 +425,13 @@ export default function TeamMemberEditor() {
           <span>{loading ? 'Saving...' : 'Save Member'}</span>
         </button>
       </div>
+
+      {saveError && (
+        <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.1rem', marginBottom: '1.25rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#dc2626', fontSize: '0.88rem', fontWeight: 500 }}>
+          <AlertCircle size={17} style={{ flexShrink: 0 }} />
+          <span>{saveError}</span>
+        </div>
+      )}
 
       <div className="admin-editor-layout">
         <div className="admin-card admin-editor-sidebar">
@@ -341,6 +473,57 @@ export default function TeamMemberEditor() {
                 <label>Badge Icon</label>
                 <input type="text" className="admin-input" value={formData.icon || ''} onChange={e => setFormData({...formData, icon: e.target.value})} placeholder="e.g. Crown" />
                 <span style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginTop: '0.5rem', display: 'block' }}>Lucide icon name.</span>
+              </div>
+              <div className="admin-form-group">
+                <label htmlFor="overview-display-order">Display Order (Auto &amp; Manual)</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="admin-btn-secondary"
+                    onClick={() => adjustOrder(-1)}
+                    disabled={(parseInt(formData.display_order, 10) || 1) <= 1}
+                    style={{ padding: '0.5rem', minWidth: '42px', minHeight: '42px' }}
+                    aria-label="Decrease display order"
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <input
+                    id="overview-display-order"
+                    type="number"
+                    min="1"
+                    max={maxOrderBound}
+                    className="admin-input"
+                    value={formData.display_order}
+                    onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value, 10) || 1 })}
+                    style={{ width: '100px', textAlign: 'center', fontWeight: 600 }}
+                  />
+                  <button
+                    type="button"
+                    className="admin-btn-secondary"
+                    onClick={() => adjustOrder(1)}
+                    disabled={(parseInt(formData.display_order, 10) || 1) >= maxOrderBound}
+                    style={{ padding: '0.5rem', minWidth: '42px', minHeight: '42px' }}
+                    aria-label="Increase display order"
+                  >
+                    <Plus size={16} />
+                  </button>
+                  {isNew && (
+                    <button
+                      type="button"
+                      className="admin-btn-secondary"
+                      onClick={() => setFormData({ ...formData, display_order: autoNextOrder })}
+                      style={{ minHeight: '42px', fontSize: '0.82rem' }}
+                    >
+                      <RotateCcw size={14} />
+                      <span>Auto (#{autoNextOrder})</span>
+                    </button>
+                  )}
+                </div>
+                <span style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginTop: '0.35rem', display: 'block' }}>
+                  {isNew
+                    ? `Automatically assigned position #${autoNextOrder} (${totalMembersCount} existing). Adjust manually anytime — other members shift automatically.`
+                    : `Position within ${maxOrderBound} team members. Changing this automatically shifts other members up or down.`}
+                </span>
               </div>
             </div>
           )}
@@ -480,6 +663,24 @@ export default function TeamMemberEditor() {
                     {photoError}
                   </p>
                 )}
+
+                <div className="admin-form-group" style={{ marginTop: '1.25rem' }}>
+                  <label htmlFor="team-photo-url-fallback">Or Paste Public Photo URL (Optional)</label>
+                  <input
+                    id="team-photo-url-fallback"
+                    type="text"
+                    className="admin-input"
+                    value={formData.image_url?.startsWith('data:') ? '' : (formData.image_url || '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPhotoFile(null);
+                      setPhotoPreview('');
+                      setFormData((prev) => ({ ...prev, image_url: val }));
+                      setPhotoFrame(parsePhotoFrame(val));
+                    }}
+                    placeholder="https://... or /assets/images/member.jpg"
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -495,8 +696,42 @@ export default function TeamMemberEditor() {
                 </select>
               </div>
               <div className="admin-form-group">
-                <label>Display Order</label>
-                <input type="number" className="admin-input" value={formData.display_order} onChange={e => setFormData({...formData, display_order: parseInt(e.target.value) || 0})} />
+                <label htmlFor="publishing-display-order">Display Order</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="admin-btn-secondary"
+                    onClick={() => adjustOrder(-1)}
+                    disabled={(parseInt(formData.display_order, 10) || 1) <= 1}
+                    style={{ padding: '0.5rem', minWidth: '42px', minHeight: '42px' }}
+                    aria-label="Decrease display order"
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <input
+                    id="publishing-display-order"
+                    type="number"
+                    min="1"
+                    max={maxOrderBound}
+                    className="admin-input"
+                    value={formData.display_order}
+                    onChange={e => setFormData({...formData, display_order: parseInt(e.target.value, 10) || 1})}
+                    style={{ width: '100px', textAlign: 'center', fontWeight: 600 }}
+                  />
+                  <button
+                    type="button"
+                    className="admin-btn-secondary"
+                    onClick={() => adjustOrder(1)}
+                    disabled={(parseInt(formData.display_order, 10) || 1) >= maxOrderBound}
+                    style={{ padding: '0.5rem', minWidth: '42px', minHeight: '42px' }}
+                    aria-label="Increase display order"
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+                <span style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginTop: '0.35rem', display: 'block' }}>
+                  Automatically keeps positions 1–{maxOrderBound} unique when saving.
+                </span>
               </div>
             </div>
           )}

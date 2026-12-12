@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Search, Edit2, Trash2, Plus, GripVertical, AlertCircle } from 'lucide-react';
+import { Search, Edit2, Trash2, Plus, GripVertical, AlertCircle, ArrowUp, ArrowDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { parsePhotoFrame, getPhotoFrameImgStyle } from '../../lib/imageUrlUtils';
@@ -61,6 +61,7 @@ export default function Team() {
     confirmAndDelete({
       id,
       confirmMessage: 'Are you sure you want to delete this team member?',
+      normalizeOrderAfterDelete: true,
       performDelete: async () => {
         const { error } = await supabase.from('team_members').delete().eq('id', id);
         if (error) throw error;
@@ -197,7 +198,37 @@ export default function Team() {
                         {member.status}
                       </span>
                     </td>
-                    <td style={{ padding: '0.875rem 1rem', color: 'var(--admin-text-muted)' }}>{member.display_order}</td>
+                    <td style={{ padding: '0.875rem 1rem', color: 'var(--admin-text-muted)' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <span style={{ fontWeight: 600, color: 'var(--admin-text-strong)', minWidth: '1.25rem' }}>{member.display_order}</span>
+                        {canDragReorder && (
+                          <span style={{ display: 'inline-flex', gap: '0.2rem' }}>
+                            <button
+                              type="button"
+                              className="admin-btn-secondary"
+                              onClick={() => moveItemByStep(member.id, -1)}
+                              disabled={filteredMembers[0]?.id === member.id}
+                              style={{ padding: '0.2rem', minWidth: '26px', minHeight: '26px' }}
+                              title="Move up (decrease order)"
+                              aria-label={`Move ${member.name} up`}
+                            >
+                              <ArrowUp size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn-secondary"
+                              onClick={() => moveItemByStep(member.id, 1)}
+                              disabled={filteredMembers[filteredMembers.length - 1]?.id === member.id}
+                              style={{ padding: '0.2rem', minWidth: '26px', minHeight: '26px' }}
+                              title="Move down (increase order)"
+                              aria-label={`Move ${member.name} down`}
+                            >
+                              <ArrowDown size={13} />
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td style={{ padding: '0.875rem 1rem', textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
                         <ExpandingButton

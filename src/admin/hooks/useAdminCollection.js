@@ -65,14 +65,14 @@ export function useAdminCollection({ tableName, items, setItems, defaultSort = '
       setActionError('');
       try {
         const updates = nextOrdered.map((item, idx) =>
-          supabase.from(tableName).update({ display_order: idx }).eq('id', item.id)
+          supabase.from(tableName).update({ display_order: idx + 1 }).eq('id', item.id)
         );
         const results = await Promise.all(updates);
         const failed = results.find((r) => r.error);
         if (failed) throw failed.error;
       } catch (err) {
         console.error(`Error persisting order for ${tableName}:`, err);
-        setItems(previousItems);
+        if (previousItems) setItems(previousItems);
         setActionError('Could not save new ordering. Restored previous order.');
       } finally {
         setReordering(false);
@@ -92,7 +92,7 @@ export function useAdminCollection({ tableName, items, setItems, defaultSort = '
 
       const [moved] = ordered.splice(fromIdx, 1);
       ordered.splice(toIdx, 0, moved);
-      const updated = ordered.map((item, idx) => ({ ...item, display_order: idx }));
+      const updated = ordered.map((item, idx) => ({ ...item, display_order: idx + 1 }));
 
       setItems(updated);
       persistOrder(updated, previous);
@@ -141,7 +141,7 @@ export function useAdminCollection({ tableName, items, setItems, defaultSort = '
   };
 
   const confirmAndDelete = useCallback(
-    async ({ id, confirmMessage, performDelete, onAfterRemove }) => {
+    async ({ id, confirmMessage, performDelete, onAfterRemove, normalizeOrderAfterDelete = false }) => {
       if (deletingId || exitingId) return;
       if (confirmMessage && !window.confirm(confirmMessage)) return;
 
@@ -153,7 +153,21 @@ export function useAdminCollection({ tableName, items, setItems, defaultSort = '
         setExitingId(id);
         if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
         exitTimerRef.current = setTimeout(() => {
-          setItems((prev) => prev.filter((item) => item.id !== id));
+          let nextNormalized = null;
+          setItems((prev) => {
+            const remaining = prev.filter((item) => item.id !== id);
+            if (!normalizeOrderAfterDelete) return remaining;
+            const sorted = [...remaining].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+            nextNormalized = sorted.map((item, idx) => ({ ...item, display_order: idx + 1 }));
+            return nextNormalized;
+          });
+          if (normalizeOrderAfterDelete && nextNormalized && tableName) {
+            Promise.all(
+              nextNormalized.map((item) =>
+                supabase.from(tableName).update({ display_order: item.display_order }).eq('id', item.id)
+              )
+            ).catch((err) => console.error(`Error normalizing order after delete for ${tableName}:`, err));
+          }
           setExitingId(null);
           if (onAfterRemove) onAfterRemove();
         }, 220);
@@ -163,7 +177,7 @@ export function useAdminCollection({ tableName, items, setItems, defaultSort = '
         setActionError(err?.message || 'Delete failed. Item was preserved.');
       }
     },
-    [deletingId, exitingId, setItems]
+    [deletingId, exitingId, setItems, tableName]
   );
 
   return {
