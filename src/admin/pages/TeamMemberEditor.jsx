@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List, Image as ImageIcon, Upload, Trash2, Crop, Minus, Plus, RotateCcw, AlertCircle } from 'lucide-react';
+import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, Image as ImageIcon, Upload, Trash2, Crop, Minus, Plus, RotateCcw, AlertCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import {
   DEFAULT_PHOTO_FRAME,
@@ -11,7 +11,7 @@ import {
   prepareTeamPhotoDataUrl
 } from '../../lib/imageUrlUtils';
 import PhotoCropModal from '../components/PhotoCropModal';
-import { ExpandingButton, TabIndicator, UndoToast } from '../../components/motion/MotionPrimitives';
+import { ExpandingButton, TabIndicator } from '../../components/motion/MotionPrimitives';
 
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const SUPPORTED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif']);
@@ -49,22 +49,13 @@ export default function TeamMemberEditor() {
   
   const [formData, setFormData] = useState({
     name: '', role: '', department: '', bio: '', image_url: '',
-    icon: 'Crown', skills: [], status: 'DRAFT', display_order: 0
+    icon: 'Crown', status: 'DRAFT', display_order: 0
   });
 
-  const [skillInput, setSkillInput] = useState('');
-  const [undoItem, setUndoItem] = useState(null);
   const [totalMembersCount, setTotalMembersCount] = useState(0);
   const [autoNextOrder, setAutoNextOrder] = useState(1);
   const [saveError, setSaveError] = useState('');
   const tabsRef = useRef(null);
-  const undoTimerRef = useRef(null);
-
-  useEffect(() => {
-    return () => {
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -126,7 +117,6 @@ export default function TeamMemberEditor() {
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
     { id: 'bio', label: 'Biography', icon: Type },
-    { id: 'skills', label: 'Skills', icon: List },
     { id: 'media', label: 'Photo', icon: ImageIcon },
     { id: 'publishing', label: 'Publishing', icon: CheckCircle }
   ];
@@ -297,7 +287,6 @@ export default function TeamMemberEditor() {
         bio: formData.bio || '',
         image_url: formData.image_url || '',
         icon: formData.icon?.trim() || 'Crown',
-        skills: Array.isArray(formData.skills) ? formData.skills : [],
         status: formData.status || 'DRAFT',
         display_order: parseInt(formData.display_order, 10) || 1,
         updated_at: new Date().toISOString()
@@ -371,36 +360,6 @@ export default function TeamMemberEditor() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const addSkill = () => {
-    if (!skillInput.trim()) return;
-    setFormData({ ...formData, skills: [...(formData.skills || []), skillInput.trim()] });
-    setSkillInput('');
-  };
-
-  const removeSkill = (index) => {
-    const newSkills = [...(formData.skills || [])];
-    const [removed] = newSkills.splice(index, 1);
-    setFormData({ ...formData, skills: newSkills });
-    if (removed) {
-      setUndoItem({ value: removed, index });
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = setTimeout(() => setUndoItem(null), 6000);
-    }
-  };
-
-  const handleUndoSkill = () => {
-    if (!undoItem) return;
-    setFormData((prev) => {
-      const current = [...(prev.skills || [])];
-      if (current.includes(undoItem.value)) return prev;
-      const targetIdx = Math.min(Math.max(0, undoItem.index), current.length);
-      current.splice(targetIdx, 0, undoItem.value);
-      return { ...prev, skills: current };
-    });
-    setUndoItem(null);
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
   };
 
   const maxOrderBound = isNew ? Math.max(1, totalMembersCount + 1) : Math.max(1, totalMembersCount || 1);
@@ -489,37 +448,6 @@ export default function TeamMemberEditor() {
               <div className="admin-form-group">
                 <label>Biography</label>
                 <textarea className="admin-input" rows={6} value={formData.bio} onChange={e => setFormData({...formData, bio: e.target.value})} placeholder="Enter a short bio for this team member..." />
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'skills' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div className="admin-form-group">
-                <label>Skills</label>
-                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-                  <input 
-                    type="text" 
-                    className="admin-input" 
-                    value={skillInput} 
-                    onChange={e => setSkillInput(e.target.value)} 
-                    placeholder="e.g. React.js"
-                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } }}
-                  />
-                  <button onClick={addSkill} className="admin-btn-secondary">Add</button>
-                </div>
-                
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  {(formData.skills || []).map((skill, i) => (
-                    <div key={i} style={{ 
-                      background: 'var(--admin-bg)', border: '1px solid var(--admin-border)', 
-                      padding: '0.5rem 0.75rem', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '0.5rem'
-                    }}>
-                      <span>{skill}</span>
-                      <button onClick={() => removeSkill(i)} style={{ background: 'none', border: 'none', color: 'var(--admin-danger)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>&times;</button>
-                    </div>
-                  ))}
-                </div>
               </div>
             </div>
           )}
@@ -708,11 +636,6 @@ export default function TeamMemberEditor() {
         initialFrame={cropModal.initialFrame}
         onApply={handleApplyCropModal}
         onCancel={handleCancelCropModal}
-      />
-      <UndoToast
-        message={undoItem ? `Removed skill "${undoItem.value}".` : ''}
-        onUndo={handleUndoSkill}
-        onDismiss={() => setUndoItem(null)}
       />
     </div>
   );
