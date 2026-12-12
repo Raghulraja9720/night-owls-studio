@@ -1,10 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Phone, X, MessageCircle } from 'lucide-react';
+import { useMagnetic } from '../lib/motion';
+import { TabIndicator } from './motion/MotionPrimitives';
 
 export default function Navbar({ currentPage = 'home', onNavigate }) {
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
+  const navLinksRef = useRef(null);
+  const ctaRef = useRef(null);
+
+  useMagnetic(ctaRef, { maxOffset: 4 });
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [drawerOpen]);
 
   useEffect(() => {
     if (currentPage === 'work') {
@@ -83,7 +98,13 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
 
           {/* Desktop Nav */}
           <nav className="nav-menu" id="nav-menu" aria-label="Main Navigation">
-            <ul className="nav-links">
+            <ul ref={navLinksRef} className="nav-links motion-tablist has-tab-indicator">
+              <TabIndicator
+                listRef={navLinksRef}
+                activeKey={`${currentPage}-${activeSection}`}
+                mode="underline"
+                variantClass="motion-tab-indicator-underline"
+              />
               <li>
                 <a
                   href="/"
@@ -161,16 +182,16 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
 
           {/* Dedicated Call to Action Button directly near Menu Bar */}
           <div className="nav-cta-wrap">
-            <a href="tel:8531807705" className="btn btn-primary nav-cta-btn" aria-label="Call 8531807705">
+            <a ref={ctaRef} href="tel:8531807705" className="btn btn-primary nav-cta-btn" aria-label="Call 8531807705">
               <Phone className="icon-sm" />
               <span>Call Now</span>
             </a>
 
             {/* Mobile Hamburger Button */}
             <button
-              className="mobile-toggle"
+              className={`mobile-toggle ${drawerOpen ? 'is-open' : ''}`}
               id="mobile-toggle"
-              aria-label="Toggle Menu"
+              aria-label={drawerOpen ? 'Close Menu' : 'Toggle Menu'}
               aria-expanded={drawerOpen}
               onClick={() => setDrawerOpen(!drawerOpen)}
             >

@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Search, Compass, Rocket, BarChart2, CheckCircle2, ArrowRight, LayoutGrid, Sparkles } from 'lucide-react';
+import { useSpotlightDelegation } from '../lib/motion';
+import { MagneticWrap } from './motion/MotionPrimitives';
 
 const processSteps = [
   {
@@ -37,9 +39,14 @@ const processSteps = [
 ];
 
 export default function Process({ onExploreWorks }) {
+  const gridRef = useRef(null);
+  const bannerWrapRef = useRef(null);
+  useSpotlightDelegation(gridRef, '.process-step-card');
+  useSpotlightDelegation(bannerWrapRef, '.process-works-banner', { dark: true });
+
   return (
     <section id="process" className="section light-theme bg-white">
-      <div className="container">
+      <div ref={bannerWrapRef} className="container">
         <div className="text-center section-header">
           <div className="section-badge">How We Work</div>
           <h2 className="section-title">A Clear 4-Step Agile Delivery Cadence</h2>
@@ -48,7 +55,7 @@ export default function Process({ onExploreWorks }) {
           </p>
         </div>
 
-        <div className="process-grid">
+        <div ref={gridRef} className="process-grid">
           {processSteps.map((step, idx) => {
             const Icon = step.icon;
             const isLast = idx === processSteps.length - 1;
@@ -97,7 +104,8 @@ export default function Process({ onExploreWorks }) {
             </p>
           </div>
 
-          <button
+          <MagneticWrap
+            as="button"
             type="button"
             className="btn btn-primary btn-lg glow-btn process-works-btn"
             onClick={onExploreWorks}
@@ -106,7 +114,7 @@ export default function Process({ onExploreWorks }) {
             <LayoutGrid size={18} />
             <span>Explore Our Works</span>
             <ArrowRight size={18} />
-          </button>
+          </MagneticWrap>
         </div>
       </div>
     </section>

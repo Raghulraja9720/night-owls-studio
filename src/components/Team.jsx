@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Crown, Target, Search, Share2, Film } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getResponsiveWebpSrcSet, parsePhotoFrame, getPhotoFrameImgStyle } from '../lib/imageUrlUtils';
+import { useSpotlightDelegation } from '../lib/motion';
 
 // Helper to map DB icon name to Lucide component
 const getIcon = (iconName) => {
@@ -22,6 +23,8 @@ export default function Team({ isStandalonePage = false }) {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const sectionRef = useRef(null);
+  const gridRef = useRef(null);
+  useSpotlightDelegation(gridRef, '.team-card');
 
   useEffect(() => {
     const fetchTeam = async () => {
@@ -43,6 +46,7 @@ export default function Team({ isStandalonePage = false }) {
             const frame = parsePhotoFrame(rawImg);
 
             return {
+              id: dbMember.id || dbMember.name,
               name: dbMember.name,
               role: dbMember.role,
               dept: dbMember.department || 'The Syvorah Ventures Team',
@@ -95,7 +99,7 @@ export default function Team({ isStandalonePage = false }) {
         </div>
 
         {/* Team Grid */}
-        <div className="team-grid">
+        <div ref={gridRef} className="team-grid">
           {loading && members.length === 0 ? (
             [0, 1, 2, 3, 4].map((idx) => (
               <div key={`team-skel-${idx}`} className="team-card is-visible" aria-hidden="true" style={{ minHeight: '360px' }}>
@@ -113,7 +117,7 @@ export default function Team({ isStandalonePage = false }) {
 
             return (
               <div
-                key={index}
+                key={member.id || member.name}
                 className={`team-card ${isVisible ? 'is-visible' : ''}`}
                 style={{ '--delay': `${index * 110}ms` }}
               >

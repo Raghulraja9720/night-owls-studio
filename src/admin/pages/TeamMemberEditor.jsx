@@ -10,6 +10,7 @@ import {
   prepareTeamPhotoForUpload
 } from '../../lib/imageUrlUtils';
 import PhotoCropModal from '../components/PhotoCropModal';
+import { ExpandingButton, TabIndicator, UndoToast } from '../../components/motion/MotionPrimitives';
 
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const SUPPORTED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif']);
@@ -51,6 +52,15 @@ export default function TeamMemberEditor() {
   });
 
   const [skillInput, setSkillInput] = useState('');
+  const [undoItem, setUndoItem] = useState(null);
+  const tabsRef = useRef(null);
+  const undoTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (id) {
@@ -248,22 +258,41 @@ export default function TeamMemberEditor() {
 
   const removeSkill = (index) => {
     const newSkills = [...(formData.skills || [])];
-    newSkills.splice(index, 1);
+    const [removed] = newSkills.splice(index, 1);
     setFormData({ ...formData, skills: newSkills });
+    if (removed) {
+      setUndoItem({ value: removed, index });
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = setTimeout(() => setUndoItem(null), 6000);
+    }
+  };
+
+  const handleUndoSkill = () => {
+    if (!undoItem) return;
+    setFormData((prev) => {
+      const current = [...(prev.skills || [])];
+      if (current.includes(undoItem.value)) return prev;
+      const targetIdx = Math.min(Math.max(0, undoItem.index), current.length);
+      current.splice(targetIdx, 0, undoItem.value);
+      return { ...prev, skills: current };
+    });
+    setUndoItem(null);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
   };
 
   return (
     <div className="admin-team-editor" style={{ width: '100%', minWidth: 0 }}>
       <div className="admin-page-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-          <button 
-            onClick={() => navigate('/admin/team')} 
-            className="admin-btn-secondary" 
-            style={{ padding: '0.5rem', minWidth: '40px', minHeight: '40px' }}
+          <ExpandingButton
+            type="button"
+            onClick={() => navigate('/admin/team')}
+            className="admin-btn-secondary"
+            style={{ padding: '0.5rem 0.65rem', minWidth: '40px', minHeight: '40px' }}
+            icon={<ArrowLeft size={18} />}
+            label="Back"
             aria-label="Back to team members"
-          >
-            <ArrowLeft size={18} />
-          </button>
+          />
           <h1 className="admin-page-title">{isNew ? 'Add Team Member' : 'Edit Team Member'}</h1>
         </div>
         <button onClick={handleSave} className="admin-btn-primary" disabled={loading}>
@@ -274,10 +303,15 @@ export default function TeamMemberEditor() {
 
       <div className="admin-editor-layout">
         <div className="admin-card admin-editor-sidebar">
-          <div className="admin-editor-tabs">
+          <div ref={tabsRef} className="admin-editor-tabs motion-tablist has-tab-indicator" role="tablist" aria-label="Team member editor sections">
+            <TabIndicator listRef={tabsRef} activeKey={activeTab} mode="pill" variantClass="motion-tab-indicator-sidebar" />
             {tabs.map(tab => (
               <button
                 key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                data-tab-active={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`admin-editor-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
               >
@@ -475,6 +509,11 @@ export default function TeamMemberEditor() {
         initialFrame={cropModal.initialFrame}
         onApply={handleApplyCropModal}
         onCancel={handleCancelCropModal}
+      />
+      <UndoToast
+        message={undoItem ? `Removed skill "${undoItem.value}".` : ''}
+        onUndo={handleUndoSkill}
+        onDismiss={() => setUndoItem(null)}
       />
     </div>
   );

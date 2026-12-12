@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Outlet, NavLink, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Briefcase, 
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import AdminBottomNav from '../components/AdminBottomNav';
+import { AnimatedNumber, MorphIcon } from '../../components/motion/MotionPrimitives';
 
 const navItems = [
   { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
@@ -36,8 +37,46 @@ const navItems = [
 export default function AdminLayout({ session }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [newInquiriesCount, setNewInquiriesCount] = useState(0);
+  const [routeDir, setRouteDir] = useState('none');
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const prevPathRef = useRef(location.pathname);
+  const prevHistoryIdxRef = useRef(
+    typeof window !== 'undefined' && typeof window.history.state?.idx === 'number'
+      ? window.history.state.idx
+      : 0
+  );
+
+  useEffect(() => {
+    const prevPath = prevPathRef.current;
+    const nextPath = location.pathname;
+    if (prevPath === nextPath) return;
+
+    const currentIdx =
+      typeof window !== 'undefined' && typeof window.history.state?.idx === 'number'
+        ? window.history.state.idx
+        : prevHistoryIdxRef.current;
+
+    if (navigationType === 'POP') {
+      setRouteDir(currentIdx < prevHistoryIdxRef.current ? 'backward' : 'forward');
+    } else {
+      const getOrder = (p) => {
+        const idx = navItems.findIndex((item) => (item.exact ? p === item.path : p.startsWith(item.path)));
+        return idx === -1 ? 99 : idx;
+      };
+      const prevDepth = prevPath.split('/').filter(Boolean).length;
+      const nextDepth = nextPath.split('/').filter(Boolean).length;
+      if (nextDepth !== prevDepth) {
+        setRouteDir(nextDepth > prevDepth ? 'forward' : 'backward');
+      } else {
+        setRouteDir(getOrder(nextPath) >= getOrder(prevPath) ? 'forward' : 'backward');
+      }
+    }
+
+    prevPathRef.current = nextPath;
+    prevHistoryIdxRef.current = currentIdx;
+  }, [location.pathname, navigationType]);
 
   useEffect(() => {
     fetchNewInquiriesCount();
@@ -136,10 +175,15 @@ export default function AdminLayout({ session }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', minWidth: 0, flex: 1 }}>
             <button 
               className="admin-menu-toggle" 
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open sidebar menu"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label={sidebarOpen ? 'Close sidebar menu' : 'Open sidebar menu'}
+              aria-expanded={sidebarOpen}
             >
-              <Menu size={22} />
+              <MorphIcon
+                active={sidebarOpen}
+                inactiveIcon={<Menu size={22} />}
+                activeIcon={<X size={22} />}
+              />
             </button>
             <div className="admin-topbar-mobile-brand">
               <div className="admin-logo-circle admin-logo-circle-sm">
@@ -157,14 +201,16 @@ export default function AdminLayout({ session }) {
             >
               <Bell size={20} />
               {newInquiriesCount > 0 && (
-                <span className="admin-notification-badge">{newInquiriesCount > 99 ? '99+' : newInquiriesCount}</span>
+                <span className="admin-notification-badge">
+                  {newInquiriesCount > 99 ? '99+' : <AnimatedNumber value={newInquiriesCount} duration={380} />}
+                </span>
               )}
             </button>
           </div>
         </header>
 
         <main className="admin-main-content">
-          <div key={location.pathname} className="admin-route-enter">
+          <div key={location.pathname} className={`admin-route-enter admin-dir-${routeDir}`}>
             <Outlet context={{ session }} />
           </div>
         </main>

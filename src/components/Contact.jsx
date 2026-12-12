@@ -3,6 +3,7 @@ import { MessageCircle, Phone, Mail, Send, CheckCircle2, Instagram } from 'lucid
 import { supabase } from '../lib/supabase';
 import { getSiteSettings } from '../lib/siteSettingsCache';
 import { trackSeoEvent } from '../lib/analytics';
+import { CollapsibleSection } from './motion/MotionPrimitives';
 
 // Fallback values in case DB fetch fails or is not set up
 const FALLBACK_WHATSAPP = '918531807705';
@@ -288,8 +289,8 @@ export default function Contact({ preselectedService, isStandalonePage = false }
                   </select>
                 </div>
 
-                {formData.serviceRequired === 'Other Consultation' && (
-                  <div className="form-group form-group-reveal">
+                <CollapsibleSection isOpen={formData.serviceRequired === 'Other Consultation'}>
+                  <div className="form-group form-group-reveal" style={{ paddingTop: '0.25rem' }}>
                     <label htmlFor="otherService">
                       Specify Your Service / Suggestion <span className="required">*</span>
                     </label>
@@ -300,10 +301,11 @@ export default function Contact({ preselectedService, isStandalonePage = false }
                       value={formData.otherService}
                       onChange={handleChange}
                       placeholder="Please describe the service or suggestion you need..."
-                      required
+                      required={formData.serviceRequired === 'Other Consultation'}
+                      tabIndex={formData.serviceRequired === 'Other Consultation' ? undefined : -1}
                     />
                   </div>
-                )}
+                </CollapsibleSection>
 
                 <div className="form-group">
                   <label htmlFor="message">Project Overview</label>
@@ -336,14 +338,14 @@ export default function Contact({ preselectedService, isStandalonePage = false }
                   )}
                 </button>
 
-                {submitted && (
-                  <div id="formSuccessMessage" className="form-alert success-alert">
+                <CollapsibleSection isOpen={submitted}>
+                  <div id="formSuccessMessage" className="form-alert success-alert" role="status" aria-live="polite">
                     <CheckCircle2 size={18} />
                     <div>
                       <strong>Query submitted successfully!</strong>
                     </div>
                   </div>
-                )}
+                </CollapsibleSection>
               </form>
             </div>
           </div>

@@ -1,0 +1,629 @@
+/* ==========================================================================
+   The Syvorah Ventures — Global Motion Design System
+   Monochromatic Silver, Graphite & Rich Black Micro-Interaction Layer
+   ========================================================================== */
+
+:root {
+  /* Motion Durations */
+  --motion-dur-press: 140ms;
+  --motion-dur-icon: 200ms;
+  --motion-dur-hover: 200ms;
+  --motion-dur-tab: 240ms;
+  --motion-dur-page: 240ms;
+  --motion-dur-expand: 260ms;
+  --motion-dur-sort: 280ms;
+  --motion-dur-counter: 520ms;
+
+  /* Easing Curves (smooth, controlled, zero exaggerated bounce) */
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-ease-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Motion Intensities */
+  --motion-press-scale: 0.97;
+  --motion-page-offset: 18px;
+
+  /* Theme-Aware Spotlight Tokens */
+  --motion-spot-light: rgba(163, 163, 163, 0.16);
+  --motion-spot-light-edge: rgba(255, 255, 255, 0.42);
+  --motion-spot-dark: rgba(255, 255, 255, 0.10);
+}
+
+/* ==========================================================================
+   Interaction 01 — Conflict-Free Tactile Button Press & Hover Composition
+   Composes magnetic offset, hover lift, and press scale via CSS variables
+   so no transform ever overrides another.
+   ========================================================================== */
+.btn,
+.nav-cta-btn,
+.carousel-arrow-btn,
+.service-cta-btn,
+.work-selection-btn,
+.filter-tab,
+.project-cta-btn,
+.btn-visit-live,
+.overlay-action-btn,
+.mobile-toggle,
+.drawer-close,
+.modal-close,
+.floating-whatsapp,
+.breadcrumb-back-btn,
+.meta-ad-overlay-btn,
+.meta-mobile-mute,
+.legal-btn,
+.admin-btn-primary,
+.admin-btn-secondary,
+.admin-login-btn,
+.admin-logout-btn,
+.admin-menu-toggle,
+.admin-close-sidebar,
+.admin-notification-btn,
+.admin-editor-tab-btn,
+.crop-icon-btn,
+.crop-reset-btn,
+.crop-modal-close {
+  --mag-x: 0px;
+  --mag-y: 0px;
+  --hover-y: 0px;
+  --press-scale: 1;
+  transform: translate3d(var(--mag-x), calc(var(--mag-y) + var(--hover-y)), 0) scale(var(--press-scale));
+  transition:
+    transform var(--motion-dur-press) var(--motion-ease-out),
+    background-color var(--motion-dur-hover) var(--motion-ease-in-out),
+    border-color var(--motion-dur-hover) var(--motion-ease-in-out),
+    box-shadow var(--motion-dur-hover) var(--motion-ease-in-out),
+    color var(--motion-dur-hover) var(--motion-ease-in-out),
+    opacity var(--motion-dur-hover) var(--motion-ease-in-out);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled),
+  .nav-cta-btn:hover:not(:disabled),
+  .carousel-arrow-btn:hover:not(:disabled),
+  .filter-tab:hover:not(:disabled),
+  .btn-visit-live:hover:not(:disabled),
+  .overlay-action-btn:hover:not(:disabled),
+  .floating-whatsapp:hover,
+  .admin-btn-primary:hover:not(:disabled),
+  .admin-login-btn:hover:not(:disabled) {
+    --hover-y: -2px;
+  }
+
+  .btn-secondary:hover:not(:disabled),
+  .admin-btn-secondary:hover:not(:disabled) {
+    --hover-y: -1px;
+  }
+}
+
+.btn:active:not(:disabled),
+.nav-cta-btn:active:not(:disabled),
+.carousel-arrow-btn:active:not(:disabled),
+.service-cta-btn:active:not(:disabled),
+.work-selection-btn:active:not(:disabled),
+.filter-tab:active:not(:disabled),
+.project-cta-btn:active:not(:disabled),
+.btn-visit-live:active:not(:disabled),
+.overlay-action-btn:active:not(:disabled),
+.mobile-toggle:active:not(:disabled),
+.drawer-close:active:not(:disabled),
+.modal-close:active:not(:disabled),
+.floating-whatsapp:active,
+.breadcrumb-back-btn:active:not(:disabled),
+.meta-ad-overlay-btn:active:not(:disabled),
+.meta-mobile-mute:active:not(:disabled),
+.legal-btn:active:not(:disabled),
+.admin-btn-primary:active:not(:disabled),
+.admin-btn-secondary:active:not(:disabled),
+.admin-login-btn:active:not(:disabled),
+.admin-logout-btn:active:not(:disabled),
+.admin-menu-toggle:active:not(:disabled),
+.admin-close-sidebar:active:not(:disabled),
+.admin-notification-btn:active:not(:disabled),
+.admin-editor-tab-btn:active:not(:disabled),
+.crop-icon-btn:active:not(:disabled),
+.crop-reset-btn:active:not(:disabled),
+.crop-modal-close:active:not(:disabled),
+.is-key-pressed:not(:disabled) {
+  --press-scale: var(--motion-press-scale) !important;
+  --hover-y: 0px !important;
+  transition-duration: 100ms !important;
+}
+
+.mobile-nav-item:active .mobile-nav-inner,
+.admin-bottom-nav-item:active .admin-bottom-nav-inner {
+  transform: scale(0.96);
+  transition: transform 110ms var(--motion-ease-press);
+}
+
+/* ==========================================================================
+   Interaction 02 — Fluid Animated Tab Indicator
+   ========================================================================== */
+.motion-tablist {
+  position: relative;
+}
+
+.motion-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, width, height;
+}
+
+.motion-tab-indicator.is-ready {
+  transition:
+    transform var(--motion-dur-tab) var(--motion-ease-out),
+    width var(--motion-dur-tab) var(--motion-ease-out),
+    height var(--motion-dur-tab) var(--motion-ease-out),
+    opacity 160ms ease;
+}
+
+.motion-tab-indicator-pill {
+  background: linear-gradient(135deg, #262626 0%, #000000 100%);
+  border-radius: 9999px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.motion-tab-indicator-underline {
+  height: 2px !important;
+  background-color: #000000;
+  border-radius: 2px;
+}
+
+.motion-tab-indicator-sidebar {
+  background: linear-gradient(135deg, #262626 0%, #000000 100%);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.motion-tab-indicator-segment {
+  background: #1A1A1A;
+  border-radius: 6px;
+}
+
+/* Ensure tabs sit above the sliding indicator */
+.motion-tablist > button,
+.motion-tablist > a,
+.motion-tablist > li {
+  position: relative;
+  z-index: 1;
+}
+
+/* Override active background when shared indicator is active */
+.motion-tablist.has-tab-indicator .filter-tab.active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.motion-tablist.has-tab-indicator .nav-link::after {
+  display: none;
+}
+
+.motion-tablist.has-tab-indicator .admin-editor-tab-btn.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.motion-tablist.has-tab-indicator .admin-tab-item.active {
+  border-bottom-color: transparent !important;
+}
+
+.motion-tablist.has-tab-indicator .admin-segment-btn.active {
+  background: transparent !important;
+}
+
+/* ==========================================================================
+   Interaction 03 — Tabular Numbers for Zero Layout Shift Counters
+   ========================================================================== */
+.motion-counter {
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+}
+
+/* ==========================================================================
+   Interaction 04 — Seamless Collapsible / Card Expansion
+   ========================================================================== */
+.motion-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-dur-expand) var(--motion-ease-out),
+    opacity 200ms var(--motion-ease-out);
+}
+
+.motion-collapsible.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.motion-collapsible-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.motion-collapsible-toggle-icon {
+  transition: transform var(--motion-dur-icon) var(--motion-ease-out);
+}
+
+.motion-collapsible-toggle-icon.is-open {
+  transform: rotate(180deg);
+}
+
+/* ==========================================================================
+   Interaction 05 — Magnetic Button Support
+   ========================================================================== */
+.motion-magnetic {
+  will-change: transform;
+}
+
+/* ==========================================================================
+   Interaction 06 — Theme-Aware Mouse Spotlight
+   Uses ::after pseudo-element without interfering with pointer events.
+   ========================================================================== */
+.motion-spotlight {
+  position: relative;
+  overflow: hidden;
+  --spot-x: 50%;
+  --spot-y: 50%;
+  --spot-opacity: 0;
+}
+
+.motion-spotlight::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--spot-opacity);
+  transition: opacity 220ms var(--motion-ease-out);
+  z-index: 1;
+  background: radial-gradient(
+    320px circle at var(--spot-x) var(--spot-y),
+    var(--motion-spot-light) 0%,
+    transparent 70%
+  );
+}
+
+.motion-spotlight-dark::after {
+  background: radial-gradient(
+    360px circle at var(--spot-x) var(--spot-y),
+    var(--motion-spot-dark) 0%,
+    transparent 70%
+  );
+}
+
+.motion-spotlight > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Preserve fixed/absolute children in spotlight containers */
+.motion-spotlight .step-connector-arrow {
+  position: absolute;
+  z-index: 10;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .motion-spotlight::after {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Interaction 07 — Smooth Icon State Morphing
+   ========================================================================== */
+.motion-morph-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.motion-morph-layer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity var(--motion-dur-icon) var(--motion-ease-out),
+    transform var(--motion-dur-icon) var(--motion-ease-out);
+}
+
+.motion-morph-layer.is-inactive {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(0.72) rotate(-18deg);
+  pointer-events: none;
+}
+
+.motion-morph-layer.is-active {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+/* Navbar Hamburger -> X Morph */
+.mobile-toggle .bar {
+  transition:
+    transform 220ms var(--motion-ease-out),
+    opacity 160ms ease;
+  transform-origin: center;
+}
+
+.mobile-toggle.is-open .bar:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.mobile-toggle.is-open .bar:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.mobile-toggle.is-open .bar:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* ==========================================================================
+   Interaction 08 — Intelligent Expanding Buttons
+   ========================================================================== */
+.motion-expanding-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  overflow: hidden;
+  transition:
+    gap 220ms var(--motion-ease-out),
+    padding 220ms var(--motion-ease-out),
+    background-color var(--motion-dur-hover) ease,
+    border-color var(--motion-dur-hover) ease,
+    transform var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.motion-expanding-label {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition:
+    max-width 240ms var(--motion-ease-out),
+    opacity 180ms var(--motion-ease-out),
+    margin-left 220ms var(--motion-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .motion-expanding-btn:hover .motion-expanding-label,
+  .motion-expanding-btn:focus-visible .motion-expanding-label {
+    max-width: 120px;
+    opacity: 1;
+    margin-left: 0.4rem;
+  }
+}
+
+.motion-expanding-btn:focus-visible .motion-expanding-label {
+  max-width: 120px;
+  opacity: 1;
+  margin-left: 0.4rem;
+}
+
+/* ==========================================================================
+   Interaction 09 — Direction-Aware Page Transitions (Non-Blocking)
+   ========================================================================== */
+.page-content-view.page-dir-forward {
+  animation: pageSlideForward var(--motion-dur-page) var(--motion-ease-out) both;
+}
+
+.page-content-view.page-dir-backward {
+  animation: pageSlideBackward var(--motion-dur-page) var(--motion-ease-out) both;
+}
+
+.page-content-view.page-dir-none {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes pageSlideForward {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--motion-page-offset), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pageSlideBackward {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--motion-page-offset) * -1), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.admin-route-enter.admin-dir-forward {
+  animation: pageSlideForward 220ms var(--motion-ease-out) both;
+}
+
+.admin-route-enter.admin-dir-backward {
+  animation: pageSlideBackward 220ms var(--motion-ease-out) both;
+}
+
+.admin-route-enter.admin-dir-none {
+  animation: adminRouteFadeIn 200ms var(--motion-ease-out) both;
+}
+
+/* ==========================================================================
+   Interaction 11 — Drag-and-Drop Visual Feedback
+   ========================================================================== */
+.motion-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--admin-text-muted, #737373);
+  cursor: grab;
+  padding: 0.35rem;
+  border-radius: 6px;
+  touch-action: none;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.motion-drag-handle:hover {
+  color: var(--admin-text-strong, #000000);
+  background: var(--admin-bg-secondary, #EDEDED);
+}
+
+.motion-drag-handle:active {
+  cursor: grabbing;
+}
+
+.motion-draggable-row {
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
+}
+
+.motion-draggable-row.is-dragging {
+  opacity: 0.92;
+  background: #FFFFFF !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+  position: relative;
+  z-index: 5;
+}
+
+.motion-draggable-row.is-drop-target {
+  box-shadow: inset 0 2px 0 #1A1A1A;
+  background: rgba(237, 237, 237, 0.65) !important;
+}
+
+.crop-stage.is-dragging {
+  cursor: grabbing !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+}
+
+.crop-stage.is-dragging .crop-aperture {
+  transform: scale(0.985);
+}
+
+.crop-aperture {
+  transition: transform 180ms var(--motion-ease-out);
+}
+
+/* ==========================================================================
+   Interaction 13 — Animated Delete & Undo Toast
+   ========================================================================== */
+.motion-item-exiting {
+  opacity: 0 !important;
+  transform: translate3d(-12px, 0, 0) scale(0.97) !important;
+  pointer-events: none;
+  transition:
+    opacity 220ms var(--motion-ease-out),
+    transform 220ms var(--motion-ease-out) !important;
+}
+
+.motion-item-deleting {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.motion-undo-toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 1rem;
+  background: #1A1A1A;
+  color: #FFFFFF;
+  border: 1px solid #404040;
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  font-family: var(--font-ui, 'Manrope', 'Inter', sans-serif);
+  font-size: 0.86rem;
+  animation: toastSlideUp 220ms var(--motion-ease-out) both;
+  max-width: calc(100vw - 2rem);
+}
+
+.motion-undo-btn {
+  background: #FFFFFF;
+  color: #000000;
+  border: none;
+  border-radius: 8px;
+  padding: 0.38rem 0.8rem;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.motion-undo-btn:hover {
+  background: #E5E5E5;
+}
+
+@media (max-width: 1024px) {
+  .motion-undo-toast {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    right: 1rem;
+    left: 1rem;
+    justify-content: space-between;
+  }
+}
+
+@keyframes toastSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   Interaction 12 & Accessibility — Global Reduced Motion Guard
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .page-content-view.page-dir-forward,
+  .page-content-view.page-dir-backward,
+  .admin-route-enter.admin-dir-forward,
+  .admin-route-enter.admin-dir-backward,
+  .motion-undo-toast {
+    animation: none !important;
+  }
+
+  .motion-spotlight::after {
+    display: none !important;
+  }
+
+  .motion-tab-indicator,
+  .motion-collapsible,
+  .motion-morph-layer,
+  .motion-expanding-label {
+    transition-duration: 0.01ms !important;
+  }
+
+  .btn:active:not(:disabled),
+  .admin-btn-primary:active:not(:disabled),
+  .admin-btn-secondary:active:not(:disabled) {
+    --press-scale: 1 !important;
+  }
+}

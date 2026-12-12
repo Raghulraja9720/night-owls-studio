@@ -1,9 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { ArrowLeft, Sparkles, MessageCircle, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import Portfolio from './Portfolio';
 import SilverWaveBackground from './SilverWaveBackground';
+import { useSpotlightDelegation } from '../lib/motion';
+import { MagneticWrap } from './motion/MotionPrimitives';
 
 export default function WorksPage({ onSelectProject, onRequestProject, onBackHome, onBackToProcess }) {
+  const ctaWrapRef = useRef(null);
+  useSpotlightDelegation(ctaWrapRef, '.works-cta-card', { dark: true });
   const [activeTab, setActiveTab] = useState(() => {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.replace('#', '');
@@ -134,7 +138,7 @@ export default function WorksPage({ onSelectProject, onRequestProject, onBackHom
 
       {/* Works Page Bottom CTA */}
       <section className="works-bottom-cta">
-        <div className="container">
+        <div ref={ctaWrapRef} className="container">
           <div className="works-cta-card">
             <div className="works-cta-text">
               <span className="section-badge badge-dark">Let's Build Together</span>
@@ -145,14 +149,15 @@ export default function WorksPage({ onSelectProject, onRequestProject, onBackHom
             </div>
 
             <div className="works-cta-actions">
-              <button
+              <MagneticWrap
+                as="button"
                 type="button"
                 className="btn btn-white btn-lg"
                 onClick={() => onRequestProject('Website Development')}
               >
                 <span>Book Free Consultation</span>
                 <ArrowRight size={18} />
-              </button>
+              </MagneticWrap>
 
               <a
                 href="https://wa.me/918531807705?text=Hello%20Night%20Owls%20Studio,%20I%20saw%20your%20works%20and%20want%20to%20discuss%20a%20project."

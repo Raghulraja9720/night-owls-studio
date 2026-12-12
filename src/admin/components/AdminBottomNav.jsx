@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { LayoutDashboard, Briefcase, Layers, Mail, User } from 'lucide-react';
+import { AnimatedNumber } from '../../components/motion/MotionPrimitives';
 
 const bottomNavItems = [
   { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
@@ -26,7 +27,7 @@ export default function AdminBottomNav({ newInquiriesCount = 0 }) {
               <item.icon size={20} strokeWidth={2} />
               {item.hasBadge && newInquiriesCount > 0 && (
                 <span className="admin-bottom-nav-badge" aria-label={`${newInquiriesCount} new inquiries`}>
-                  {newInquiriesCount > 99 ? '99+' : newInquiriesCount}
+                  {newInquiriesCount > 99 ? '99+' : <AnimatedNumber value={newInquiriesCount} duration={380} />}
                 </span>
               )}
             </div>

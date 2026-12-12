@@ -1,7 +1,12 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ArrowRight, Phone } from 'lucide-react';
+import { useSpotlightDelegation } from '../lib/motion';
+import { MagneticWrap } from './motion/MotionPrimitives';
 
 export default function CtaBanner({ onBookConsultation }) {
+  const bannerWrapRef = useRef(null);
+  useSpotlightDelegation(bannerWrapRef, '.cta-banner-card', { dark: true });
+
   const handleConsultationClick = (e) => {
     e.preventDefault();
     if (onBookConsultation) {
@@ -18,14 +23,15 @@ export default function CtaBanner({ onBookConsultation }) {
 
   return (
     <section id="cta-banner" className="cta-banner-section">
-      <div className="container">
+      <div ref={bannerWrapRef} className="container">
         <div className="cta-banner-card">
           <h2 className="cta-headline">Let's Build Something That Actually Converts.</h2>
           <p className="cta-subline">
             No technical confusion. No bloated agency overhead. Just an ultra-fast digital presence engineered for real customer inquiries.
           </p>
           <div className="cta-btn-group">
-            <a
+            <MagneticWrap
+              as="a"
               href="#contact"
               className="btn btn-white btn-lg"
               onClick={handleConsultationClick}
@@ -33,7 +39,7 @@ export default function CtaBanner({ onBookConsultation }) {
             >
               <span>Book Free Consultation</span>
               <ArrowRight size={18} />
-            </a>
+            </MagneticWrap>
             <a href="tel:8531807705" className="btn btn-secondary-dark btn-lg">
               <Phone size={18} />
               <span>Call Us Directly</span>

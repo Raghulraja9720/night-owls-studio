@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Mail, Search, Trash2, Archive, MailOpen, User, X, Plus, ArrowLeft } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useFlipList } from '../../lib/motion';
+import { ExpandingButton, TabIndicator } from '../../components/motion/MotionPrimitives';
 
 export default function Messages() {
   const [messages, setMessages] = useState([]);
@@ -8,6 +10,10 @@ export default function Messages() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('ALL');
   const [selectedMessage, setSelectedMessage] = useState(null);
+  const [exitingId, setExitingId] = useState(null);
+  const filterTabsRef = useRef(null);
+  const listRef = useRef(null);
+  const exitTimerRef = useRef(null);
   
   // Compose state
   const [isComposing, setIsComposing] = useState(false);
@@ -16,6 +22,9 @@ export default function Messages() {
 
   useEffect(() => {
     fetchMessages();
+    return () => {
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+    };
   }, []);
 
   const fetchMessages = async () => {
@@ -58,9 +67,15 @@ export default function Messages() {
     if (e) e.stopPropagation();
     if (!window.confirm('Are you sure you want to permanently delete this message?')) return;
     try {
-      await supabase.from('internal_messages').delete().eq('id', id);
-      setMessages(messages.filter(m => m.id !== id));
-      if (selectedMessage && selectedMessage.id === id) setSelectedMessage(null);
+      const { error } = await supabase.from('internal_messages').delete().eq('id', id);
+      if (error) throw error;
+      setExitingId(id);
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = setTimeout(() => {
+        setMessages((prev) => prev.filter((m) => m.id !== id));
+        setExitingId(null);
+        if (selectedMessage && selectedMessage.id === id) setSelectedMessage(null);
+      }, 220);
     } catch (error) {
       console.error('Error deleting message:', error);
     }
@@ -108,6 +123,9 @@ export default function Messages() {
     return matchesSearch && m.status === filter;
   });
 
+  const messageKeys = filteredMessages.map((m) => m.id).join('|');
+  useFlipList(listRef, messageKeys);
+
   return (
     <div className="admin-work-page" style={{ position: 'relative' }}>
       <div className="admin-page-header">
@@ -134,29 +152,45 @@ export default function Messages() {
               />
             </div>
             
-            <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
+            <div ref={filterTabsRef} className="motion-tablist has-tab-indicator" role="tablist" aria-label="Message folder filter" style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
+              <TabIndicator listRef={filterTabsRef} activeKey={filter} mode="pill" variantClass="motion-tab-indicator-segment" />
               <button 
+                type="button"
+                role="tab"
+                aria-selected={filter === 'ALL'}
+                data-tab-active={filter === 'ALL'}
                 onClick={() => setFilter('ALL')}
-                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid transparent', background: filter === 'ALL' ? '#1A1A1A' : 'transparent', color: filter === 'ALL' ? '#FFFFFF' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
+                className={`admin-segment-btn ${filter === 'ALL' ? 'active' : ''}`}
+                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid transparent', background: 'transparent', color: filter === 'ALL' ? '#FFFFFF' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
               >
                 Inbox
               </button>
               <button 
+                type="button"
+                role="tab"
+                aria-selected={filter === 'UNREAD'}
+                data-tab-active={filter === 'UNREAD'}
                 onClick={() => setFilter('UNREAD')}
-                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid transparent', background: filter === 'UNREAD' ? '#1A1A1A' : 'transparent', color: filter === 'UNREAD' ? '#FFFFFF' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
+                className={`admin-segment-btn ${filter === 'UNREAD' ? 'active' : ''}`}
+                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid transparent', background: 'transparent', color: filter === 'UNREAD' ? '#FFFFFF' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
               >
                 Unread
               </button>
               <button 
+                type="button"
+                role="tab"
+                aria-selected={filter === 'ARCHIVED'}
+                data-tab-active={filter === 'ARCHIVED'}
                 onClick={() => setFilter('ARCHIVED')}
-                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid transparent', background: filter === 'ARCHIVED' ? '#1A1A1A' : 'transparent', color: filter === 'ARCHIVED' ? '#FFFFFF' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
+                className={`admin-segment-btn ${filter === 'ARCHIVED' ? 'active' : ''}`}
+                style={{ flex: 1, padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid transparent', background: 'transparent', color: filter === 'ARCHIVED' ? '#FFFFFF' : 'var(--admin-text-muted)', cursor: 'pointer', minHeight: '36px' }}
               >
                 Archive
               </button>
             </div>
           </div>
 
-          <div style={{ flex: 1, overflowY: 'auto' }}>
+          <div ref={listRef} style={{ flex: 1, overflowY: 'auto' }}>
             {loading ? (
               <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--admin-text-muted)' }}>Loading...</div>
             ) : filteredMessages.length === 0 ? (
@@ -165,6 +199,8 @@ export default function Messages() {
               filteredMessages.map(msg => (
                 <div 
                   key={msg.id}
+                  data-flip-id={msg.id}
+                  className={exitingId === msg.id ? 'motion-item-exiting' : undefined}
                   onClick={() => handleOpenMessage(msg)}
                   style={{ 
                     padding: '1rem', 
@@ -211,18 +247,36 @@ export default function Messages() {
 
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     {selectedMessage.status !== 'UNREAD' && (
-                      <button onClick={(e) => updateStatus(selectedMessage.id, 'UNREAD', e)} className="admin-btn-secondary" style={{ padding: '0.5rem', minWidth: '40px', minHeight: '40px' }} title="Mark Unread" aria-label="Mark Unread">
-                        <Mail size={16} />
-                      </button>
+                      <ExpandingButton
+                        type="button"
+                        onClick={(e) => updateStatus(selectedMessage.id, 'UNREAD', e)}
+                        className="admin-btn-secondary"
+                        style={{ padding: '0.5rem 0.65rem', minWidth: '40px', minHeight: '40px' }}
+                        icon={<Mail size={16} />}
+                        label="Unread"
+                        aria-label="Mark Unread"
+                      />
                     )}
                     {selectedMessage.status !== 'ARCHIVED' && (
-                      <button onClick={(e) => updateStatus(selectedMessage.id, 'ARCHIVED', e)} className="admin-btn-secondary" style={{ padding: '0.5rem', minWidth: '40px', minHeight: '40px' }} title="Archive" aria-label="Archive">
-                        <Archive size={16} />
-                      </button>
+                      <ExpandingButton
+                        type="button"
+                        onClick={(e) => updateStatus(selectedMessage.id, 'ARCHIVED', e)}
+                        className="admin-btn-secondary"
+                        style={{ padding: '0.5rem 0.65rem', minWidth: '40px', minHeight: '40px' }}
+                        icon={<Archive size={16} />}
+                        label="Archive"
+                        aria-label="Archive"
+                      />
                     )}
-                    <button onClick={(e) => deleteMessage(selectedMessage.id, e)} className="admin-btn-secondary" style={{ padding: '0.5rem', minWidth: '40px', minHeight: '40px', color: 'var(--admin-danger)', borderColor: 'rgba(239, 68, 68, 0.2)' }} title="Delete" aria-label="Delete message">
-                      <Trash2 size={16} />
-                    </button>
+                    <ExpandingButton
+                      type="button"
+                      onClick={(e) => deleteMessage(selectedMessage.id, e)}
+                      className="admin-btn-secondary"
+                      style={{ padding: '0.5rem 0.65rem', minWidth: '40px', minHeight: '40px', color: 'var(--admin-danger)', borderColor: 'rgba(239, 68, 68, 0.2)' }}
+                      icon={<Trash2 size={16} />}
+                      label="Delete"
+                      aria-label="Delete message"
+                    />
                   </div>
                 </div>
 

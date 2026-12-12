@@ -48,6 +48,7 @@ export default function PhotoCropModal({
   const [loadError, setLoadError] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
     stateRef.current = { zoom, offsetX: offset.x, offsetY: offset.y };
@@ -203,6 +204,7 @@ export default function PhotoCropModal({
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {}
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    setIsDragging(true);
     beginGesture();
   };
 
@@ -239,6 +241,7 @@ export default function PhotoCropModal({
 
   const handlePointerEnd = (e) => {
     pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size === 0) setIsDragging(false);
     beginGesture();
   };
 
@@ -319,7 +322,7 @@ export default function PhotoCropModal({
         {/* Interactive Circular Cropper Viewport */}
         <div
           ref={stageRef}
-          className="crop-stage"
+          className={`crop-stage ${isDragging ? 'is-dragging' : ''}`}
           tabIndex={0}
           role="application"
           aria-label="Drag to reposition photo, scroll or pinch to zoom, arrow keys to nudge"

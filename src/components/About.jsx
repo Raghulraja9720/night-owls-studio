@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Clock4, MessageSquareHeart, ShieldCheck, Briefcase, Sparkles, Armchair, Laptop, ShoppingBag } from 'lucide-react';
+import { useSpotlightDelegation } from '../lib/motion';
 
 export default function About({ isStandalonePage = false }) {
   const HeadingTag = isStandalonePage ? 'h1' : 'h2';
   const CardHeadingTag = isStandalonePage ? 'h2' : 'h3';
+  const gridRef = useRef(null);
+  useSpotlightDelegation(gridRef, '.about-card');
   return (
     <section id="about" className="section light-theme bg-white">
       <div className="container">
@@ -15,7 +18,7 @@ export default function About({ isStandalonePage = false }) {
           </p>
         </div>
 
-        <div className="about-grid">
+        <div ref={gridRef} className="about-grid">
           <div className="about-card">
             <div className="about-icon-box"><Clock4 size={24} /></div>
             <CardHeadingTag className="about-card-title">We Build While You Sleep</CardHeadingTag>

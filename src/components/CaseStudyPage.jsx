@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   ArrowLeft,
   ExternalLink,
@@ -13,10 +12,13 @@ import {
   X,
   ChevronRight
 } from 'lucide-react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { DEFAULT_PROJECT_PLACEHOLDER, getResponsiveWebpSrcSet } from '../lib/imageUrlUtils';
 import { applyCaseStudySeo, applyPageSeo } from '../lib/seo';
 import { trackPageView } from '../lib/analytics';
+import { useSpotlightDelegation } from '../lib/motion';
+import { AnimatedNumber, MagneticWrap } from './motion/MotionPrimitives';
 
 export default function CaseStudyPage({ onRequestProject, onNavigate }) {
   const { slug: paramSlug } = useParams();
@@ -31,6 +33,8 @@ export default function CaseStudyPage({ onRequestProject, onNavigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedGalleryImg, setSelectedGalleryImg] = useState(null);
+  const ctaWrapRef = useRef(null);
+  useSpotlightDelegation(ctaWrapRef, '.case-study-cta-card', { dark: true });
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -611,7 +615,7 @@ export default function CaseStudyPage({ onRequestProject, onNavigate }) {
         {galleryImages.length > 0 && (
           <section style={{ marginBottom: '4.5rem' }}>
             <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.65rem', fontWeight: 700, color: '#000000', marginBottom: '1.25rem', letterSpacing: '-0.015em' }}>
-              Project Media Gallery ({galleryImages.length})
+              Project Media Gallery (<AnimatedNumber value={galleryImages.length} duration={360} />)
             </h2>
             <div style={{
               display: 'grid',
@@ -705,7 +709,8 @@ export default function CaseStudyPage({ onRequestProject, onNavigate }) {
         )}
 
         {/* Bottom CTA Card */}
-        <section style={{
+        <div ref={ctaWrapRef}>
+        <section className="case-study-cta-card" style={{
           background: 'linear-gradient(135deg, #262626 0%, #000000 100%)',
           border: '1px solid #404040',
           borderRadius: '18px',
@@ -724,14 +729,16 @@ export default function CaseStudyPage({ onRequestProject, onNavigate }) {
             Whether you need a bespoke web platform, 3D interactive experience, or conversion-focused architecture, we bring ideas into production reality.
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button
+            <MagneticWrap
+              as="button"
+              type="button"
               onClick={handleRequestSimilar}
               className="btn btn-white btn-lg"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.75rem' }}
             >
               <span>Book Free Consultation</span>
               <ArrowRight size={18} />
-            </button>
+            </MagneticWrap>
             <a
               href="https://wa.me/918531807705?text=Hello%20Night%20Owls%20Studio,%20I%20saw%20your%20case%20studies%20and%20want%20to%20discuss%20a%20project."
               target="_blank"
@@ -744,6 +751,7 @@ export default function CaseStudyPage({ onRequestProject, onNavigate }) {
             </a>
           </div>
         </section>
+        </div>
       </div>
     </div>
   );

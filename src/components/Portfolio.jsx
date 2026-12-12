@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Eye,
   ArrowRight,
@@ -11,12 +11,15 @@ import {
   ArrowLeft,
   RefreshCw,
   Play,
+  Pause,
   VolumeX,
   Volume2
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getEmbedUrl, isDirectVideo } from '../lib/videoUtils';
 import { getResponsiveWebpSrcSet } from '../lib/imageUrlUtils';
+import { useFlipList, useSpotlightDelegation } from '../lib/motion';
+import { AnimatedNumber, MorphIcon, TabIndicator } from './motion/MotionPrimitives';
 
 const MetaAdCard = ({ ad, index, totalAds }) => {
   const [iframeKey, setIframeKey] = useState(0);
@@ -125,12 +128,26 @@ const MetaAdCard = ({ ad, index, totalAds }) => {
                 
                 {/* Custom Play/Mute controls for direct video */}
                 <div className="meta-video-controls" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 4 }}>
-                  <div className="meta-mobile-mute" onClick={toggleMute} style={{ pointerEvents: 'auto' }}>
-                    {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-                  </div>
+                  <button
+                    type="button"
+                    className="meta-mobile-mute"
+                    onClick={toggleMute}
+                    aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+                    style={{ pointerEvents: 'auto', border: 'none' }}
+                  >
+                    <MorphIcon
+                      active={!isMuted}
+                      inactiveIcon={<VolumeX size={16} />}
+                      activeIcon={<Volume2 size={16} />}
+                    />
+                  </button>
                   {!isPlaying && !isEnded && (
                     <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: 'rgba(0,0,0,0.5)', padding: '16px', borderRadius: '50%', display: 'flex' }}>
-                      <Play size={32} fill="white" color="white" />
+                      <MorphIcon
+                        active={isPlaying}
+                        inactiveIcon={<Play size={32} fill="white" color="white" />}
+                        activeIcon={<Pause size={32} fill="white" color="white" />}
+                      />
                     </div>
                   )}
                 </div>
@@ -174,6 +191,12 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
 
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const filterTabListRef = useRef(null);
+  const selectionGridRef = useRef(null);
+  const projectsGridRef = useRef(null);
+
+  useSpotlightDelegation(selectionGridRef, '.work-selection-card');
+  useSpotlightDelegation(projectsGridRef, '.project-card');
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -254,6 +277,16 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
     return p.category === filter;
   });
 
+  const filteredProjectKeys = filteredProjects.map((p) => p.id).join('|');
+  useFlipList(projectsGridRef, filteredProjectKeys);
+
+  const handleFilterKeyDown = (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setFilter((prev) => (prev === 'all' ? 'custom-furniture' : 'all'));
+    }
+  };
+
   const handleInquire = (e, serviceName) => {
     e.stopPropagation();
     if (onRequestProject) {
@@ -305,7 +338,7 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
               </p>
             </div>
             
-            <div className="work-selection-grid">
+            <div ref={selectionGridRef} className="work-selection-grid">
               {/* Website Development Card */}
               <div 
                 className="work-selection-card website" 
@@ -369,34 +402,48 @@ export default function Portfolio({ onSelectProject, onRequestProject, isStandal
             </div>
             
             {/* Filter Tabs with Counts */}
-            <div className="portfolio-filter-tabs" role="tablist" aria-label="Portfolio categories">
+            <div
+              ref={filterTabListRef}
+              className="portfolio-filter-tabs motion-tablist has-tab-indicator"
+              role="tablist"
+              aria-label="Portfolio categories"
+              onKeyDown={handleFilterKeyDown}
+            >
+              <TabIndicator listRef={filterTabListRef} activeKey={filter} mode="pill" variantClass="motion-tab-indicator-pill" />
               <button
             role="tab"
             aria-selected={filter === 'all'}
+            data-tab-active={filter === 'all'}
             className={`filter-tab ${filter === 'all' ? 'active' : ''}`}
             onClick={() => setFilter('all')}
           >
             <span>All Works</span>
-            <span className="filter-count-chip">{categoryCounts.all}</span>
+            <span className="filter-count-chip">
+              <AnimatedNumber value={categoryCounts.all} duration={360} />
+            </span>
           </button>
           <button
             role="tab"
             aria-selected={filter === 'custom-furniture'}
+            data-tab-active={filter === 'custom-furniture'}
             className={`filter-tab ${filter === 'custom-furniture' ? 'active' : ''}`}
             onClick={() => setFilter('custom-furniture')}
           >
             <span>Custom Furniture &amp; 3D Interiors</span>
-            <span className="filter-count-chip">{categoryCounts.furniture}</span>
+            <span className="filter-count-chip">
+              <AnimatedNumber value={categoryCounts.furniture} duration={360} />
+            </span>
           </button>
         </div>
 
         {/* Projects Grid / Flagship Showcase */}
-        <div className={`projects-grid ${filteredProjects.length === 1 ? 'single-flagship-grid' : ''}`}>
+        <div ref={projectsGridRef} className={`projects-grid ${filteredProjects.length === 1 ? 'single-flagship-grid' : ''}`}>
           {filteredProjects.map((project) => {
             const projectTarget = project.slug || project.id;
             return (
               <div
                 key={project.id}
+                data-flip-id={project.id}
                 className="project-card flagship-showcase-card"
                 role="button"
                 tabIndex={0}

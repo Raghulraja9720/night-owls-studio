@@ -1,10 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Briefcase, Settings, Users, Mail, Image as ImageIcon, Plus, ArrowRight, Clock, FileText } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Link, useNavigate } from 'react-router-dom';
+import { useSpotlightDelegation } from '../../lib/motion';
+import { AnimatedNumber } from '../../components/motion/MotionPrimitives';
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const statsGridRef = useRef(null);
+  useSpotlightDelegation(statsGridRef, '.admin-stat-card');
   const [stats, setStats] = useState({
     totalProjects: 0,
     publishedProjects: 0,
@@ -99,13 +103,17 @@ export default function Dashboard() {
       </div>
 
       {/* Primary Statistics Grid */}
-      <div className="admin-grid-cards">
+      <div ref={statsGridRef} className="admin-grid-cards">
         <div className="admin-stat-card" onClick={() => navigate('/admin/work')} style={{ cursor: 'pointer' }}>
           <div className="admin-stat-info">
             <h3>Total Projects</h3>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1 }}>{loading ? '-' : stats.totalProjects}</p>
-              <span style={{ fontSize: '0.85rem', color: 'var(--admin-success)', marginBottom: '4px' }}>{stats.publishedProjects} Published</span>
+              <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1 }}>
+                {loading ? '-' : <AnimatedNumber value={stats.totalProjects} />}
+              </p>
+              <span style={{ fontSize: '0.85rem', color: 'var(--admin-success)', marginBottom: '4px' }}>
+                <AnimatedNumber value={stats.publishedProjects} /> Published
+              </span>
             </div>
           </div>
           <div className="admin-stat-icon"><Briefcase size={24} /></div>
@@ -114,7 +122,9 @@ export default function Dashboard() {
         <div className="admin-stat-card" onClick={() => navigate('/admin/inquiries')} style={{ cursor: 'pointer', border: stats.newInquiries > 0 ? '1px solid rgba(245, 158, 11, 0.5)' : undefined }}>
           <div className="admin-stat-info">
             <h3 style={{ color: stats.newInquiries > 0 ? 'var(--admin-warning)' : undefined }}>New Inquiries</h3>
-            <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1, color: stats.newInquiries > 0 ? 'var(--admin-warning)' : undefined }}>{loading ? '-' : stats.newInquiries}</p>
+            <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1, color: stats.newInquiries > 0 ? 'var(--admin-warning)' : undefined }}>
+              {loading ? '-' : <AnimatedNumber value={stats.newInquiries} />}
+            </p>
           </div>
           <div className="admin-stat-icon" style={{ background: stats.newInquiries > 0 ? 'rgba(245, 158, 11, 0.1)' : undefined, color: stats.newInquiries > 0 ? 'var(--admin-warning)' : undefined }}>
             <Mail size={24} />
@@ -124,7 +134,9 @@ export default function Dashboard() {
         <div className="admin-stat-card" onClick={() => navigate('/admin/services')} style={{ cursor: 'pointer' }}>
           <div className="admin-stat-info">
             <h3>Services Offered</h3>
-            <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1 }}>{loading ? '-' : stats.services}</p>
+            <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1 }}>
+              {loading ? '-' : <AnimatedNumber value={stats.services} />}
+            </p>
           </div>
           <div className="admin-stat-icon"><Settings size={24} /></div>
         </div>
@@ -132,7 +144,9 @@ export default function Dashboard() {
         <div className="admin-stat-card" onClick={() => navigate('/admin/team')} style={{ cursor: 'pointer' }}>
           <div className="admin-stat-info">
             <h3>Team Members</h3>
-            <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1 }}>{loading ? '-' : stats.team}</p>
+            <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1 }}>
+              {loading ? '-' : <AnimatedNumber value={stats.team} />}
+            </p>
           </div>
           <div className="admin-stat-icon"><Users size={24} /></div>
         </div>
@@ -140,7 +154,9 @@ export default function Dashboard() {
         <div className="admin-stat-card" onClick={() => navigate('/admin/media')} style={{ cursor: 'pointer' }}>
           <div className="admin-stat-info">
             <h3>Media Assets</h3>
-            <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1 }}>{loading ? '-' : stats.mediaFiles}</p>
+            <p style={{ fontSize: '2rem', margin: 0, lineHeight: 1 }}>
+              {loading ? '-' : <AnimatedNumber value={stats.mediaFiles} />}
+            </p>
           </div>
           <div className="admin-stat-icon"><ImageIcon size={24} /></div>
         </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { MorphIcon } from '../../components/motion/MotionPrimitives';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -77,7 +78,11 @@ export default function Login() {
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                <MorphIcon
+                  active={showPassword}
+                  inactiveIcon={<Eye size={18} />}
+                  activeIcon={<EyeOff size={18} />}
+                />
               </button>
             </div>
           </div>

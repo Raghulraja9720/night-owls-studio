@@ -3,11 +3,20 @@ import { Link } from 'react-router-dom';
 import {
   Link2, Copy, Check, AlertTriangle, AlertCircle, Info,
   Search, Image as ImageIcon, RefreshCw, Trash2, Plus, Database,
-  Sparkles, Upload, Loader2, ArrowUpRight, CheckCircle2, ShieldAlert
+  Sparkles, Upload, Loader2, ArrowUpRight, CheckCircle2, ShieldAlert, ChevronDown
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { validateImageUrl, detectWebpageShareLink, DEFAULT_PROJECT_PLACEHOLDER } from '../../lib/imageUrlUtils';
 import ImagePreviewCard from '../components/ImagePreviewCard';
+import { useFlipList } from '../../lib/motion';
+import {
+  AnimatedNumber,
+  CollapsibleSection,
+  ExpandingButton,
+  MorphIcon,
+  TabIndicator,
+  UndoToast
+} from '../../components/motion/MotionPrimitives';
 
 // Default curated public image examples for reference
 const DEFAULT_SAVED_URLS = [
@@ -63,8 +72,22 @@ export default function Media() {
   const [storageLoading, setStorageLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [storageSearch, setStorageSearch] = useState('');
+  const [guidelinesOpen, setGuidelinesOpen] = useState(true);
+  const [exitingUrlId, setExitingUrlId] = useState(null);
+  const [undoEntry, setUndoEntry] = useState(null); // { item, prevId, nextId }
   const fileInputRef = useRef(null);
+  const mediaTabsRef = useRef(null);
+  const managedGridRef = useRef(null);
+  const undoTimerRef = useRef(null);
+  const exitTimerRef = useRef(null);
   const BUCKET_NAME = 'media';
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+    };
+  }, []);
 
   // Save managed URLs to localStorage
   useEffect(() => {
@@ -115,9 +138,49 @@ export default function Media() {
   };
 
   const handleRemoveManagedUrl = (id) => {
-    if (window.confirm('Remove this URL from your saved quick-reference list?')) {
-      setManagedUrls(managedUrls.filter(item => item.id !== id));
-    }
+    const idx = managedUrls.findIndex((item) => item.id === id);
+    if (idx === -1 || exitingUrlId === id) return;
+    const removedItem = managedUrls[idx];
+    const prevId = idx > 0 ? managedUrls[idx - 1].id : null;
+    const nextId = idx < managedUrls.length - 1 ? managedUrls[idx + 1].id : null;
+
+    setExitingUrlId(id);
+    if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+    exitTimerRef.current = setTimeout(() => {
+      setManagedUrls((prev) => prev.filter((item) => item.id !== id));
+      setExitingUrlId(null);
+      setUndoEntry({ item: removedItem, prevId, nextId });
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = setTimeout(() => {
+        setUndoEntry(null);
+      }, 6500);
+    }, 220);
+  };
+
+  const handleUndoRemoveUrl = () => {
+    if (!undoEntry) return;
+    const { item, prevId, nextId } = undoEntry;
+    setManagedUrls((prev) => {
+      if (prev.some((existing) => existing.id === item.id)) return prev;
+      const copy = [...prev];
+      if (nextId) {
+        const nextIdx = copy.findIndex((x) => x.id === nextId);
+        if (nextIdx !== -1) {
+          copy.splice(nextIdx, 0, item);
+          return copy;
+        }
+      }
+      if (prevId) {
+        const prevIdx = copy.findIndex((x) => x.id === prevId);
+        if (prevIdx !== -1) {
+          copy.splice(prevIdx + 1, 0, item);
+          return copy;
+        }
+      }
+      return [item, ...copy];
+    });
+    setUndoEntry(null);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
   };
 
   // Fetch images stored in Supabase database (projects cover_image, images[], team members)
@@ -276,6 +339,21 @@ export default function Media() {
     f.name.toLowerCase().includes(storageSearch.toLowerCase())
   );
 
+  const managedKeys = managedUrls.map((u) => u.id).join('|');
+  useFlipList(managedGridRef, managedKeys);
+
+  const mediaTabKeys = ['url-manager', 'db-inspector', 'storage'];
+  const handleMediaTabKeyDown = (e) => {
+    const idx = mediaTabKeys.indexOf(activeTab);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveTab(mediaTabKeys[(idx + 1) % mediaTabKeys.length]);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveTab(mediaTabKeys[(idx - 1 + mediaTabKeys.length) % mediaTabKeys.length]);
+    }
+  };
+
   return (
     <div className="admin-media-page" style={{ width: '100%', minWidth: 0 }}>
       {/* Top Header */}
@@ -313,21 +391,33 @@ export default function Media() {
       </div>
 
       {/* NAVIGATION TABS */}
-      <div style={{
-        display: 'flex',
-        gap: '0.5rem',
-        borderBottom: '1px solid var(--admin-border)',
-        marginBottom: '1.75rem',
-        overflowX: 'auto'
-      }}>
+      <div
+        ref={mediaTabsRef}
+        className="motion-tablist has-tab-indicator"
+        role="tablist"
+        aria-label="Media manager views"
+        onKeyDown={handleMediaTabKeyDown}
+        style={{
+          display: 'flex',
+          gap: '0.5rem',
+          borderBottom: '1px solid var(--admin-border)',
+          marginBottom: '1.75rem',
+          overflowX: 'auto'
+        }}
+      >
+        <TabIndicator listRef={mediaTabsRef} activeKey={activeTab} mode="underline" variantClass="motion-tab-indicator-underline" />
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'url-manager'}
+          data-tab-active={activeTab === 'url-manager'}
           onClick={() => setActiveTab('url-manager')}
+          className={`admin-tab-item ${activeTab === 'url-manager' ? 'active' : ''}`}
           style={{
             padding: '0.75rem 1.25rem',
             background: 'none',
             border: 'none',
-            borderBottom: activeTab === 'url-manager' ? '2px solid var(--admin-accent)' : '2px solid transparent',
+            borderBottom: '2px solid transparent',
             color: activeTab === 'url-manager' ? 'var(--admin-text-strong)' : 'var(--admin-text-muted)',
             fontWeight: 600,
             fontSize: '0.9rem',
@@ -344,12 +434,16 @@ export default function Media() {
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'db-inspector'}
+          data-tab-active={activeTab === 'db-inspector'}
           onClick={() => setActiveTab('db-inspector')}
+          className={`admin-tab-item ${activeTab === 'db-inspector' ? 'active' : ''}`}
           style={{
             padding: '0.75rem 1.25rem',
             background: 'none',
             border: 'none',
-            borderBottom: activeTab === 'db-inspector' ? '2px solid var(--admin-accent)' : '2px solid transparent',
+            borderBottom: '2px solid transparent',
             color: activeTab === 'db-inspector' ? 'var(--admin-text-strong)' : 'var(--admin-text-muted)',
             fontWeight: 600,
             fontSize: '0.9rem',
@@ -370,19 +464,23 @@ export default function Media() {
               fontSize: '0.75rem',
               color: 'var(--admin-text-strong)'
             }}>
-              {dbImages.length}
+              <AnimatedNumber value={dbImages.length} duration={360} />
             </span>
           )}
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'storage'}
+          data-tab-active={activeTab === 'storage'}
           onClick={() => setActiveTab('storage')}
+          className={`admin-tab-item ${activeTab === 'storage' ? 'active' : ''}`}
           style={{
             padding: '0.75rem 1.25rem',
             background: 'none',
             border: 'none',
-            borderBottom: activeTab === 'storage' ? '2px solid var(--admin-accent)' : '2px solid transparent',
+            borderBottom: '2px solid transparent',
             color: activeTab === 'storage' ? 'var(--admin-text-strong)' : 'var(--admin-text-muted)',
             fontWeight: 600,
             fontSize: '0.9rem',
@@ -445,7 +543,11 @@ export default function Media() {
                       style={{ padding: '0 0.75rem' }}
                       title="Copy URL"
                     >
-                      {copiedKey === 'test-url' ? <Check size={16} style={{ color: '#10b981' }} /> : <Copy size={16} />}
+                      <MorphIcon
+                        active={copiedKey === 'test-url'}
+                        inactiveIcon={<Copy size={16} />}
+                        activeIcon={<Check size={16} style={{ color: '#10b981' }} />}
+                      />
                       <span>{copiedKey === 'test-url' ? 'Copied' : 'Copy'}</span>
                     </button>
                   )}
@@ -597,7 +699,7 @@ export default function Media() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.15rem', color: 'var(--admin-text-strong)', margin: 0 }}>
-                  Quick-Reference Image Library ({managedUrls.length})
+                  Quick-Reference Image Library (<AnimatedNumber value={managedUrls.length} duration={360} />)
                 </h2>
                 <p style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', margin: '0.2rem 0 0 0' }}>
                   Bookmark verified public URLs here to quickly copy and paste them into your Projects, Case Studies, and Team profiles.
@@ -605,7 +707,7 @@ export default function Media() {
               </div>
             </div>
 
-            <div style={{
+            <div ref={managedGridRef} style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
               gap: '1.25rem'
@@ -613,6 +715,8 @@ export default function Media() {
               {managedUrls.map(item => (
                 <div
                   key={item.id}
+                  data-flip-id={item.id}
+                  className={exitingUrlId === item.id ? 'motion-item-exiting' : undefined}
                   style={{
                     background: 'var(--admin-bg)',
                     border: '1px solid var(--admin-border)',
@@ -643,21 +747,25 @@ export default function Media() {
                         style={{ padding: '0.35rem 0.55rem', fontSize: '0.75rem', minHeight: '28px', background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(4px)' }}
                         title="Copy image URL"
                       >
-                        {copiedKey === item.id ? <Check size={13} style={{ color: '#15803d' }} /> : <Copy size={13} />}
+                        <MorphIcon
+                          active={copiedKey === item.id}
+                          inactiveIcon={<Copy size={13} />}
+                          activeIcon={<Check size={13} style={{ color: '#15803d' }} />}
+                        />
                         <span>{copiedKey === item.id ? 'Copied' : 'Copy'}</span>
                       </button>
-                      <button
+                      <ExpandingButton
                         type="button"
                         onClick={() => handleRemoveManagedUrl(item.id)}
                         aria-label={`Remove ${item.title}`}
                         style={{
                           background: 'rgba(220, 38, 38, 0.85)', border: 'none', color: 'white',
-                          padding: '0.35rem', borderRadius: '4px', cursor: 'pointer', backdropFilter: 'blur(4px)'
+                          padding: '0.35rem 0.5rem', borderRadius: '4px', cursor: 'pointer', backdropFilter: 'blur(4px)', minHeight: '28px'
                         }}
+                        icon={<Trash2 size={13} />}
+                        label="Remove"
                         title="Remove from saved list"
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                      />
                     </div>
                     <div style={{
                       position: 'absolute', bottom: '0.5rem', left: '0.5rem',
@@ -702,14 +810,39 @@ export default function Media() {
             </div>
           </div>
 
-          {/* Educational Best Practices Panel */}
+          {/* Educational Best Practices Panel (Seamless Collapsible) */}
           <div className="admin-card" style={{ padding: '1.75rem' }}>
-            <h3 style={{ fontSize: '1.05rem', color: 'var(--admin-text-strong)', margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <ShieldAlert size={18} style={{ color: 'var(--admin-text-strong)' }} />
-              <span>URL-Only Image Management Guidelines</span>
-            </h3>
+            <button
+              type="button"
+              onClick={() => setGuidelinesOpen((o) => !o)}
+              aria-expanded={guidelinesOpen}
+              aria-controls="media-guidelines-body"
+              style={{
+                width: '100%',
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                cursor: 'pointer',
+                textAlign: 'left',
+                marginBottom: guidelinesOpen ? '1rem' : 0
+              }}
+            >
+              <h3 style={{ fontSize: '1.05rem', color: 'var(--admin-text-strong)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <ShieldAlert size={18} style={{ color: 'var(--admin-text-strong)' }} />
+                <span>URL-Only Image Management Guidelines</span>
+              </h3>
+              <ChevronDown
+                size={18}
+                className={`motion-collapsible-toggle-icon ${guidelinesOpen ? 'is-open' : ''}`}
+                style={{ color: 'var(--admin-text-muted)', flexShrink: 0 }}
+              />
+            </button>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem', fontSize: '0.84rem', color: 'var(--admin-text-secondary)', lineHeight: 1.6 }}>
+            <CollapsibleSection id="media-guidelines-body" isOpen={guidelinesOpen}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem', fontSize: '0.84rem', color: 'var(--admin-text-secondary)', lineHeight: 1.6 }}>
               <div style={{ background: 'var(--admin-bg)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
                 <strong style={{ color: 'var(--admin-text-strong)', display: 'block', marginBottom: '0.35rem' }}>
                   1. Direct Image Streams vs Webpages
@@ -737,7 +870,8 @@ export default function Media() {
                 </strong>
                 Images hosted on reliable external hosts or CDNs do not consume GitHub repository space, disk storage, or database blob quotas. The database stores only the URL text pointer.
               </div>
-            </div>
+              </div>
+            </CollapsibleSection>
           </div>
         </div>
       )}
@@ -1004,6 +1138,11 @@ export default function Media() {
           )}
         </div>
       )}
+      <UndoToast
+        message={undoEntry ? `Removed "${undoEntry.item.title}" from Quick-Reference.` : ''}
+        onUndo={handleUndoRemoveUrl}
+        onDismiss={() => setUndoEntry(null)}
+      />
     </div>
   );
 }

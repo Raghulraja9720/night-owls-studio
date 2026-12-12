@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ArrowUpRight, LayoutGrid, Code2, Target, Sparkles, Check } from 'lucide-react';
 import SilverWaveBackground from './SilverWaveBackground';
 import MetallicLogo3D from './MetallicLogo3D';
 import { trackSeoEvent } from '../lib/analytics';
+import { useSpotlightDelegation } from '../lib/motion';
+import { MagneticWrap } from './motion/MotionPrimitives';
 
 export default function Hero({ onExploreWorks, onBookConsultation }) {
+  const heroRef = useRef(null);
+  useSpotlightDelegation(heroRef, '.hero-card-frame');
   const handleConsultationClick = (e) => {
     e.preventDefault();
     trackSeoEvent('select_content', { content_type: 'cta_book_consultation' });
@@ -21,7 +25,7 @@ export default function Hero({ onExploreWorks, onBookConsultation }) {
   };
 
   return (
-    <section id="hero" className="hero-section syvorah-hero">
+    <section id="hero" ref={heroRef} className="hero-section syvorah-hero">
       <SilverWaveBackground variant="hero" />
 
       <div className="container hero-container">
@@ -41,7 +45,8 @@ export default function Hero({ onExploreWorks, onBookConsultation }) {
           </p>
 
           <div className="hero-cta-group">
-            <a
+            <MagneticWrap
+              as="a"
               href="#contact"
               className="btn btn-primary btn-lg glow-btn"
               onClick={handleConsultationClick}
@@ -49,8 +54,9 @@ export default function Hero({ onExploreWorks, onBookConsultation }) {
             >
               <span>Book Free Consultation</span>
               <ArrowUpRight className="icon-md" />
-            </a>
-            <a
+            </MagneticWrap>
+            <MagneticWrap
+              as="a"
               href="/work"
               className="btn btn-secondary btn-lg"
               onClick={(e) => {
@@ -62,7 +68,7 @@ export default function Hero({ onExploreWorks, onBookConsultation }) {
             >
               <LayoutGrid className="icon-md" />
               <span>Explore Sample Work</span>
-            </a>
+            </MagneticWrap>
           </div>
 
           <div className="hero-metrics">

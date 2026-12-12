@@ -1,6 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Search, Mail, Trash2, CheckCircle, X, PlayCircle, Archive } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useFlipList } from '../../lib/motion';
+import { AnimatedNumber, ExpandingButton } from '../../components/motion/MotionPrimitives';
+import { useAdminCollection } from '../hooks/useAdminCollection';
+import SortableHeader from '../components/SortableHeader';
 
 export default function Inquiries() {
   const [inquiries, setInquiries] = useState([]);
@@ -10,6 +14,8 @@ export default function Inquiries() {
   const [selectedInquiry, setSelectedInquiry] = useState(null);
   const [notes, setNotes] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const tbodyRef = useRef(null);
 
   useEffect(() => {
     fetchInquiries();
@@ -21,7 +27,7 @@ export default function Inquiries() {
         .from('inquiries')
         .select('*')
         .order('created_at', { ascending: false });
-        
+
       if (error) throw error;
       setInquiries(data || []);
     } catch (error) {
@@ -31,26 +37,47 @@ export default function Inquiries() {
     }
   };
 
+  const {
+    sortBy,
+    sortDir,
+    toggleSort,
+    getSortedItems,
+    deletingId,
+    exitingId,
+    confirmAndDelete
+  } = useAdminCollection({
+    tableName: null,
+    items: inquiries,
+    setItems: setInquiries,
+    defaultSort: 'created_at'
+  });
+
   const updateStatus = async (id, newStatus) => {
+    if (updatingStatus) return;
+    setUpdatingStatus(true);
     try {
-      await supabase.from('inquiries').update({ status: newStatus }).eq('id', id);
-      fetchInquiries();
+      const { error } = await supabase.from('inquiries').update({ status: newStatus }).eq('id', id);
+      if (error) throw error;
+      setInquiries((prev) => prev.map((inq) => (inq.id === id ? { ...inq, status: newStatus } : inq)));
       if (selectedInquiry && selectedInquiry.id === id) {
         setSelectedInquiry({ ...selectedInquiry, status: newStatus });
       }
     } catch (error) {
       console.error('Error updating inquiry status:', error);
       alert('Failed to update status.');
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
   const saveNotes = async () => {
-    if (!selectedInquiry) return;
+    if (!selectedInquiry || savingNotes) return;
     setSavingNotes(true);
     try {
-      await supabase.from('inquiries').update({ internal_notes: notes }).eq('id', selectedInquiry.id);
+      const { error } = await supabase.from('inquiries').update({ internal_notes: notes }).eq('id', selectedInquiry.id);
+      if (error) throw error;
       setSelectedInquiry({ ...selectedInquiry, internal_notes: notes });
-      fetchInquiries();
+      setInquiries((prev) => prev.map((inq) => (inq.id === selectedInquiry.id ? { ...inq, internal_notes: notes } : inq)));
     } catch (error) {
       console.error('Error saving notes:', error);
       alert('Failed to save notes.');
@@ -59,27 +86,36 @@ export default function Inquiries() {
     }
   };
 
-  const deleteInquiry = async (id) => {
-    if(!window.confirm('Are you sure you want to permanently delete this inquiry?')) return;
-    try {
-      await supabase.from('inquiries').delete().eq('id', id);
-      fetchInquiries();
-      if (selectedInquiry && selectedInquiry.id === id) {
-        setSelectedInquiry(null);
+  const deleteInquiry = (id) => {
+    confirmAndDelete({
+      id,
+      confirmMessage: 'Are you sure you want to permanently delete this inquiry?',
+      performDelete: async () => {
+        const { error } = await supabase.from('inquiries').delete().eq('id', id);
+        if (error) throw error;
+      },
+      onAfterRemove: () => {
+        if (selectedInquiry && selectedInquiry.id === id) {
+          setSelectedInquiry(null);
+        }
       }
-    } catch (error) {
-      console.error('Error deleting inquiry:', error);
-      alert('Failed to delete inquiry.');
-    }
+    });
   };
 
-  const filteredInquiries = inquiries.filter(i => {
-    const matchesSearch = i.name?.toLowerCase().includes(search.toLowerCase()) || 
-                          i.email?.toLowerCase().includes(search.toLowerCase()) ||
-                          i.company?.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === 'ALL' || i.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const filteredInquiries = getSortedItems(
+    inquiries.filter((i) => {
+      const matchesSearch =
+        i.name?.toLowerCase().includes(search.toLowerCase()) ||
+        i.email?.toLowerCase().includes(search.toLowerCase()) ||
+        i.company?.toLowerCase().includes(search.toLowerCase());
+      const matchesStatus = statusFilter === 'ALL' || i.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    })
+  );
+  const flipKey = filteredInquiries.map((i) => i.id).join('|');
+  useFlipList(tbodyRef, flipKey);
+
+  const newInquiriesCount = inquiries.filter((i) => i.status === 'NEW').length;
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -97,7 +133,7 @@ export default function Inquiries() {
       <div className="admin-page-header">
         <h1 className="admin-page-title">Client Inquiries</h1>
         <div style={{ color: 'var(--admin-text-muted)', fontSize: '0.9rem' }}>
-          {inquiries.filter(i => i.status === 'NEW').length} New Inquiries
+          <AnimatedNumber value={newInquiriesCount} /> New Inquiries
         </div>
       </div>
 
@@ -133,14 +169,14 @@ export default function Inquiries() {
           <table style={{ width: '100%', minWidth: '600px', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--admin-border)' }}>
-                <th style={{ padding: '0.875rem 1rem', color: 'var(--admin-text-muted)', fontWeight: 500 }}>Date</th>
-                <th style={{ padding: '0.875rem 1rem', color: 'var(--admin-text-muted)', fontWeight: 500 }}>Client</th>
-                <th style={{ padding: '0.875rem 1rem', color: 'var(--admin-text-muted)', fontWeight: 500 }}>Service</th>
-                <th style={{ padding: '0.875rem 1rem', color: 'var(--admin-text-muted)', fontWeight: 500 }}>Status</th>
+                <SortableHeader label="Date" field="created_at" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
+                <SortableHeader label="Client" field="name" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
+                <SortableHeader label="Service" field="service" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
+                <SortableHeader label="Status" field="status" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
                 <th style={{ padding: '0.875rem 1rem', color: 'var(--admin-text-muted)', fontWeight: 500, textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={tbodyRef}>
               {loading ? (
                 <tr>
                   <td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: 'var(--admin-text-muted)' }}>Loading inquiries...</td>
@@ -152,7 +188,9 @@ export default function Inquiries() {
               ) : (
                 filteredInquiries.map(inquiry => (
                   <tr 
-                    key={inquiry.id} 
+                    key={inquiry.id}
+                    data-flip-id={inquiry.id}
+                    className={`${deletingId === inquiry.id ? 'motion-item-deleting' : ''} ${exitingId === inquiry.id ? 'motion-item-exiting' : ''}`}
                     style={{ 
                       borderBottom: '1px solid rgba(255,255,255,0.05)',
                       background: selectedInquiry?.id === inquiry.id ? 'rgba(255,255,255,0.02)' : 'transparent',
@@ -187,12 +225,25 @@ export default function Inquiries() {
                     </td>
                     <td style={{ padding: '0.875rem 1rem', textAlign: 'right' }} onClick={e => e.stopPropagation()}>
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                        <a href={`mailto:${inquiry.email}`} className="admin-btn-secondary" style={{ padding: '0.45rem', minHeight: '36px' }} title="Reply via Email" aria-label="Reply via email">
-                          <Mail size={16} />
-                        </a>
-                        <button onClick={() => deleteInquiry(inquiry.id)} className="admin-btn-secondary" style={{ padding: '0.45rem', minHeight: '36px', borderColor: 'rgba(239, 68, 68, 0.2)', color: 'var(--admin-danger)' }} title="Delete" aria-label="Delete inquiry">
-                          <Trash2 size={16} />
-                        </button>
+                        <ExpandingButton
+                          as="a"
+                          href={`mailto:${inquiry.email}`}
+                          className="admin-btn-secondary"
+                          style={{ padding: '0.45rem 0.6rem', minHeight: '36px' }}
+                          icon={<Mail size={16} />}
+                          label="Email"
+                          aria-label="Reply via email"
+                        />
+                        <ExpandingButton
+                          type="button"
+                          onClick={() => deleteInquiry(inquiry.id)}
+                          disabled={deletingId === inquiry.id}
+                          className="admin-btn-secondary"
+                          style={{ padding: '0.45rem 0.6rem', minHeight: '36px', borderColor: 'rgba(239, 68, 68, 0.2)', color: 'var(--admin-danger)' }}
+                          icon={<Trash2 size={16} />}
+                          label="Delete"
+                          aria-label="Delete inquiry"
+                        />
                       </div>
                     </td>
                   </tr>
@@ -275,26 +326,26 @@ export default function Inquiries() {
 
             <div style={{ borderTop: '1px solid var(--admin-border)', paddingTop: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
               {selectedInquiry.status === 'NEW' && (
-                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'CONTACTED')}>
+                <button className="admin-btn-secondary" disabled={updatingStatus} onClick={() => updateStatus(selectedInquiry.id, 'CONTACTED')}>
                   <Mail size={16} /> <span>Mark as Contacted</span>
                 </button>
               )}
               {['NEW', 'CONTACTED'].includes(selectedInquiry.status) && (
-                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'IN_PROGRESS')} style={{ color: 'var(--admin-success)', borderColor: '#bbf7d0' }}>
+                <button className="admin-btn-secondary" disabled={updatingStatus} onClick={() => updateStatus(selectedInquiry.id, 'IN_PROGRESS')} style={{ color: 'var(--admin-success)', borderColor: '#bbf7d0' }}>
                   <PlayCircle size={16} /> <span>Mark In Progress</span>
                 </button>
               )}
               {selectedInquiry.status === 'IN_PROGRESS' && (
-                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'CONVERTED')} style={{ color: 'var(--admin-text-strong)', borderColor: 'var(--admin-border-strong)' }}>
+                <button className="admin-btn-secondary" disabled={updatingStatus} onClick={() => updateStatus(selectedInquiry.id, 'CONVERTED')} style={{ color: 'var(--admin-text-strong)', borderColor: 'var(--admin-border-strong)' }}>
                   <CheckCircle size={16} /> <span>Mark Converted</span>
                 </button>
               )}
               {selectedInquiry.status !== 'CLOSED' && (
-                <button className="admin-btn-secondary" onClick={() => updateStatus(selectedInquiry.id, 'CLOSED')}>
+                <button className="admin-btn-secondary" disabled={updatingStatus} onClick={() => updateStatus(selectedInquiry.id, 'CLOSED')}>
                   <Archive size={16} /> <span>Close Inquiry</span>
                 </button>
               )}
-              <button className="admin-btn-secondary" onClick={() => deleteInquiry(selectedInquiry.id)} style={{ color: 'var(--admin-danger)', borderColor: 'rgba(239, 68, 68, 0.2)', marginLeft: 'auto' }}>
+              <button className="admin-btn-secondary" disabled={deletingId === selectedInquiry.id} onClick={() => deleteInquiry(selectedInquiry.id)} style={{ color: 'var(--admin-danger)', borderColor: 'rgba(239, 68, 68, 0.2)', marginLeft: 'auto' }}>
                 <Trash2 size={16} /> <span>Delete</span>
               </button>
             </div>

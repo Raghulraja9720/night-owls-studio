@@ -17,6 +17,8 @@ import {
   Database
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useSpotlightDelegation } from '../lib/motion';
+import { AnimatedNumber, MagneticWrap } from './motion/MotionPrimitives';
 
 const getIcon = (iconName) => {
   switch (iconName) {
@@ -105,6 +107,8 @@ export default function Services({ onSelectService, isStandalonePage = false }) 
   const [activeIndex, setActiveIndex] = useState(0);
   const sectionRef = useRef(null);
   const trackWrapperRef = useRef(null);
+  const bannerWrapRef = useRef(null);
+  useSpotlightDelegation(bannerWrapRef, '.services-mission-banner', { dark: true });
   const isPausedRef = useRef(false);
   const inViewportRef = useRef(false);
   const pauseTimerRef = useRef(null);
@@ -434,7 +438,9 @@ export default function Services({ onSelectService, isStandalonePage = false }) 
               <ChevronLeft size={20} />
             </button>
             <div className="carousel-counter-badge" aria-live="polite">
-              <span className="counter-current">{currentDisplayNum}</span>
+              <span className="counter-current">
+                <AnimatedNumber value={activeIndex + 1} padStart={2} duration={220} />
+              </span>
               <span className="counter-sep">/</span>
               <span className="counter-total">{totalDisplayNum}</span>
             </div>
@@ -515,6 +521,7 @@ export default function Services({ onSelectService, isStandalonePage = false }) 
         </div>
 
         {/* Mission Banner */}
+        <div ref={bannerWrapRef}>
         <div
           className={`services-mission-banner ${isVisible ? 'is-visible' : ''}`}
           style={{ '--delay': '450ms' }}
@@ -526,14 +533,16 @@ export default function Services({ onSelectService, isStandalonePage = false }) 
               Our goal is to help businesses grow online with modern websites, effective digital marketing, and performance-focused solutions.
             </p>
           </div>
-          <a
+          <MagneticWrap
+            as="a"
             href="#contact"
             className="btn btn-primary mission-cta"
             onClick={() => handleServiceClick('Website Development')}
           >
             <span>Get Started Today</span>
             <ArrowRight size={16} />
-          </a>
+          </MagneticWrap>
+        </div>
         </div>
       </div>
     </section>

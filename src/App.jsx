@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import PublicApp from './PublicApp';
+import { useKeyboardPressFeedback } from './lib/motion';
 
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
@@ -36,6 +37,7 @@ function AdminChunkFallback() {
 }
 
 export default function App() {
+  useKeyboardPressFeedback();
   return (
     <BrowserRouter>
       <Routes>

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Save, ArrowLeft, LayoutGrid, CheckCircle, Type, List } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { ExpandingButton, TabIndicator, UndoToast } from '../../components/motion/MotionPrimitives';
 
 export default function ServiceEditor() {
   const { id } = useParams();
@@ -9,6 +10,15 @@ export default function ServiceEditor() {
   const isNew = !id;
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(false);
+  const [undoItem, setUndoItem] = useState(null);
+  const tabsRef = useRef(null);
+  const undoTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
   
   const [formData, setFormData] = useState({
     title: '', slug: '', short_description: '', full_description: '',
@@ -68,22 +78,41 @@ export default function ServiceEditor() {
 
   const removeFeature = (index) => {
     const newFeatures = [...(formData.features || [])];
-    newFeatures.splice(index, 1);
+    const [removed] = newFeatures.splice(index, 1);
     setFormData({ ...formData, features: newFeatures });
+    if (removed) {
+      setUndoItem({ value: removed, index });
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = setTimeout(() => setUndoItem(null), 6000);
+    }
+  };
+
+  const handleUndoFeature = () => {
+    if (!undoItem) return;
+    setFormData((prev) => {
+      const current = [...(prev.features || [])];
+      if (current.includes(undoItem.value)) return prev;
+      const targetIdx = Math.min(Math.max(0, undoItem.index), current.length);
+      current.splice(targetIdx, 0, undoItem.value);
+      return { ...prev, features: current };
+    });
+    setUndoItem(null);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
   };
 
   return (
     <div className="admin-service-editor" style={{ width: '100%', minWidth: 0 }}>
       <div className="admin-page-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-          <button 
-            onClick={() => navigate('/admin/services')} 
-            className="admin-btn-secondary" 
-            style={{ padding: '0.5rem', minWidth: '40px', minHeight: '40px' }}
+          <ExpandingButton
+            type="button"
+            onClick={() => navigate('/admin/services')}
+            className="admin-btn-secondary"
+            style={{ padding: '0.5rem 0.65rem', minWidth: '40px', minHeight: '40px' }}
+            icon={<ArrowLeft size={18} />}
+            label="Back"
             aria-label="Back to services"
-          >
-            <ArrowLeft size={18} />
-          </button>
+          />
           <h1 className="admin-page-title">{isNew ? 'Create Service' : 'Edit Service'}</h1>
         </div>
         <button onClick={handleSave} className="admin-btn-primary" disabled={loading}>
@@ -94,10 +123,15 @@ export default function ServiceEditor() {
 
       <div className="admin-editor-layout">
         <div className="admin-card admin-editor-sidebar">
-          <div className="admin-editor-tabs">
+          <div ref={tabsRef} className="admin-editor-tabs motion-tablist has-tab-indicator" role="tablist" aria-label="Service editor sections">
+            <TabIndicator listRef={tabsRef} activeKey={activeTab} mode="pill" variantClass="motion-tab-indicator-sidebar" />
             {tabs.map(tab => (
               <button
                 key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                data-tab-active={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`admin-editor-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
               >
@@ -197,6 +231,11 @@ export default function ServiceEditor() {
           )}
         </div>
       </div>
+      <UndoToast
+        message={undoItem ? `Removed feature "${undoItem.value}".` : ''}
+        onUndo={handleUndoFeature}
+        onDismiss={() => setUndoItem(null)}
+      />
     </div>
   );
 }

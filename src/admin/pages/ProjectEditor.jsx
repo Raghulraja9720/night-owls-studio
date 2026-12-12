@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Save,
@@ -21,6 +21,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import ImagePreviewCard from '../components/ImagePreviewCard';
 import { validateImageUrl, validateGalleryUrls } from '../../lib/imageUrlUtils';
+import { ExpandingButton, TabIndicator, UndoToast } from '../../components/motion/MotionPrimitives';
 
 export default function ProjectEditor() {
   const { id } = useParams();
@@ -34,6 +35,15 @@ export default function ProjectEditor() {
   const [errorMessage, setErrorMessage] = useState('');
   const [newTechInput, setNewTechInput] = useState('');
   const [newGalleryInput, setNewGalleryInput] = useState('');
+  const [undoItem, setUndoItem] = useState(null);
+  const tabsRef = useRef(null);
+  const undoTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -221,12 +231,20 @@ export default function ProjectEditor() {
     setNewTechInput('');
   };
 
-  // Remove a technology
+  // Remove a technology with reliable Undo
   const handleRemoveTech = (techToRemove) => {
+    const list = formData.technologies || [];
+    const idx = list.indexOf(techToRemove);
+    if (idx === -1) return;
+    const prevVal = idx > 0 ? list[idx - 1] : null;
+    const nextVal = idx < list.length - 1 ? list[idx + 1] : null;
     setFormData(prev => ({
       ...prev,
       technologies: prev.technologies.filter(t => t !== techToRemove)
     }));
+    setUndoItem({ type: 'tech', value: techToRemove, prevVal, nextVal });
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = setTimeout(() => setUndoItem(null), 6000);
   };
 
   // Add gallery image from quick input
@@ -246,12 +264,48 @@ export default function ProjectEditor() {
     setNewGalleryInput('');
   };
 
-  // Remove single gallery image
+  // Remove single gallery image with reliable Undo
   const handleRemoveGalleryUrl = (indexToRemove) => {
+    const list = formData.images || [];
+    const removed = list[indexToRemove];
+    if (!removed) return;
     setFormData(prev => ({
       ...prev,
       images: (prev.images || []).filter((_, idx) => idx !== indexToRemove)
     }));
+    setUndoItem({ type: 'gallery', value: removed, index: indexToRemove });
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = setTimeout(() => setUndoItem(null), 6000);
+  };
+
+  const handleUndoRemove = () => {
+    if (!undoItem) return;
+    if (undoItem.type === 'tech') {
+      setFormData((prev) => {
+        const current = prev.technologies || [];
+        if (current.includes(undoItem.value)) return prev;
+        const copy = [...current];
+        if (undoItem.nextVal && copy.includes(undoItem.nextVal)) {
+          copy.splice(copy.indexOf(undoItem.nextVal), 0, undoItem.value);
+        } else if (undoItem.prevVal && copy.includes(undoItem.prevVal)) {
+          copy.splice(copy.indexOf(undoItem.prevVal) + 1, 0, undoItem.value);
+        } else {
+          copy.push(undoItem.value);
+        }
+        return { ...prev, technologies: copy };
+      });
+    } else if (undoItem.type === 'gallery') {
+      setFormData((prev) => {
+        const current = prev.images || [];
+        if (current.includes(undoItem.value)) return prev;
+        const copy = [...current];
+        const targetIdx = Math.min(Math.max(0, undoItem.index ?? copy.length), copy.length);
+        copy.splice(targetIdx, 0, undoItem.value);
+        return { ...prev, images: copy };
+      });
+    }
+    setUndoItem(null);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
   };
 
   // Open Public / Preview Case Study
@@ -278,14 +332,15 @@ export default function ProjectEditor() {
       {/* Header with Title and Action Buttons */}
       <div className="admin-page-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flexWrap: 'wrap' }}>
-          <button 
-            onClick={() => navigate('/admin/work')} 
-            className="admin-btn-secondary" 
-            style={{ padding: '0.5rem', minWidth: '40px', minHeight: '40px' }}
+          <ExpandingButton
+            type="button"
+            onClick={() => navigate('/admin/work')}
+            className="admin-btn-secondary"
+            style={{ padding: '0.5rem 0.65rem', minWidth: '40px', minHeight: '40px' }}
+            icon={<ArrowLeft size={18} />}
+            label="Back"
             aria-label="Back to projects"
-          >
-            <ArrowLeft size={18} />
-          </button>
+          />
           <div>
             <h1 className="admin-page-title" style={{ margin: 0 }}>{isNew ? 'Create Project' : 'Edit Project'}</h1>
             {!isNew && (
@@ -367,11 +422,20 @@ export default function ProjectEditor() {
       <div className="admin-editor-layout">
         {/* Sidebar Tabs (Scrollable on mobile) */}
         <div className="admin-card admin-editor-sidebar">
-          <div className="admin-editor-tabs">
+          <div
+            ref={tabsRef}
+            className="admin-editor-tabs motion-tablist has-tab-indicator"
+            role="tablist"
+            aria-label="Project editor sections"
+          >
+            <TabIndicator listRef={tabsRef} activeKey={activeTab} mode="pill" variantClass="motion-tab-indicator-sidebar" />
             {tabs.map(tab => (
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                data-tab-active={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`admin-editor-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
               >
@@ -862,6 +926,11 @@ export default function ProjectEditor() {
           )}
         </div>
       </div>
+      <UndoToast
+        message={undoItem ? `Removed ${undoItem.type === 'tech' ? `"${undoItem.value}"` : 'gallery image'}.` : ''}
+        onUndo={handleUndoRemove}
+        onDismiss={() => setUndoItem(null)}
+      />
     </div>
   );
 }

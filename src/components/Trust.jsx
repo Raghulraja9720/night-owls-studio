@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Repeat, Unlock, UserCheck, Quote } from 'lucide-react';
+import { useSpotlightDelegation } from '../lib/motion';
 
 export default function Trust() {
+  const gridRef = useRef(null);
+  useSpotlightDelegation(gridRef, '.trust-card');
   return (
     <section id="guarantee" className="section trust-section">
       <div className="container">
@@ -13,7 +16,7 @@ export default function Trust() {
           </p>
         </div>
 
-        <div className="trust-cards-grid">
+        <div ref={gridRef} className="trust-cards-grid">
           <div className="trust-card">
             <div className="trust-icon-box"><Repeat size={24} /></div>
             <h3 className="trust-card-title">Revisions Until Flawless</h3>

@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Target, Smartphone, TrendingUp, MessageSquare, Receipt, ShieldCheck } from 'lucide-react';
+import { useSpotlightDelegation } from '../lib/motion';
 
 export default function WhyUs() {
+  const gridRef = useRef(null);
+  useSpotlightDelegation(gridRef, '.feature-card');
   return (
     <section id="why-us" className="section light-theme bg-white">
       <div className="container">
@@ -13,7 +16,7 @@ export default function WhyUs() {
           </p>
         </div>
 
-        <div className="features-grid">
+        <div ref={gridRef} className="features-grid">
           <div className="feature-card">
             <div className="feature-icon"><Target size={24} /></div>
             <h3 className="feature-title">Built Around Your Goals</h3>

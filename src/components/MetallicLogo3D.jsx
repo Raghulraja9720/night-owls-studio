@@ -4,10 +4,13 @@ import React, { useRef, useState, useEffect } from 'react';
  * 3D Metallic Wheel and Anchor Logo Showcase
  * Preserves the exact official wheel & anchor emblem while adding brushed-silver 3D depth,
  * specular light reflections, and smooth cursor-responsive tilt on supported desktop devices.
+ * Uses rAF + CSS custom properties directly on DOM nodes for 60 FPS zero-re-render tracking.
  */
 export default function MetallicLogo3D() {
   const wrapRef = useRef(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 35, active: false });
+  const medallionRef = useRef(null);
+  const rafRef = useRef(null);
+  const [isTilting, setIsTilting] = useState(false);
   const [canHoverTilt, setCanHoverTilt] = useState(false);
 
   useEffect(() => {
@@ -22,55 +25,58 @@ export default function MetallicLogo3D() {
     updateCapability();
     finePointer.addEventListener('change', updateCapability);
     reducedMotion.addEventListener('change', updateCapability);
-    window.addEventListener('resize', updateCapability);
+    window.addEventListener('resize', updateCapability, { passive: true });
 
     return () => {
       finePointer.removeEventListener('change', updateCapability);
       reducedMotion.removeEventListener('change', updateCapability);
       window.removeEventListener('resize', updateCapability);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
-  const handleMouseMove = (e) => {
-    if (!canHoverTilt || !wrapRef.current) return;
-    const rect = wrapRef.current.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    const ry = (px - 0.5) * 18;
-    const rx = (0.5 - py) * 18;
-    setTilt({
-      rx,
-      ry,
-      gx: Math.round(px * 100),
-      gy: Math.round(py * 100),
-      active: true
+  const handlePointerMove = (e) => {
+    if (!canHoverTilt || e.pointerType === 'touch' || !wrapRef.current || !medallionRef.current) return;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      if (!wrapRef.current || !medallionRef.current) return;
+      const rect = wrapRef.current.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = (clientX - rect.left) / rect.width;
+      const py = (clientY - rect.top) / rect.height;
+      const ry = (px - 0.5) * 18;
+      const rx = (0.5 - py) * 18;
+      medallionRef.current.style.transform = `perspective(650px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(1.03)`;
+      medallionRef.current.style.setProperty('--glare-x', `${Math.round(px * 100)}%`);
+      medallionRef.current.style.setProperty('--glare-y', `${Math.round(py * 100)}%`);
+      rafRef.current = null;
     });
+    if (!isTilting) setIsTilting(true);
   };
 
-  const handleMouseLeave = () => {
-    if (!canHoverTilt) return;
-    setTilt({ rx: 0, ry: 0, gx: 50, gy: 35, active: false });
+  const handlePointerLeave = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (medallionRef.current) {
+      medallionRef.current.style.transform = '';
+      medallionRef.current.style.setProperty('--glare-x', '50%');
+      medallionRef.current.style.setProperty('--glare-y', '35%');
+    }
+    setIsTilting(false);
   };
 
   return (
     <div
       ref={wrapRef}
-      className={`metallic-3d-stage ${tilt.active ? 'is-tilting' : ''}`}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      className={`metallic-3d-stage ${isTilting ? 'is-tilting' : ''}`}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
     >
-      <div
-        className="metallic-3d-medallion"
-        style={
-          canHoverTilt
-            ? {
-                transform: `perspective(650px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${tilt.active ? 1.03 : 1})`,
-                '--glare-x': `${tilt.gx}%`,
-                '--glare-y': `${tilt.gy}%`
-              }
-            : undefined
-        }
-      >
+      <div ref={medallionRef} className="metallic-3d-medallion">
         <div className="metallic-3d-bezel" />
         <div className="metallic-3d-sheen" />
         <div className="metallic-3d-emblem-layer">

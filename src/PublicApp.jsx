@@ -45,7 +45,7 @@ export default function App() {
   const [activeProject, setActiveProject] = useState(null);
   const [activePolicy, setActivePolicy] = useState(null);
   const [preselectedService, setPreselectedService] = useState('');
-  const [transitionState, setTransitionState] = useState('idle'); // 'idle' | 'exiting' | 'entering'
+  const [navTransition, setNavTransition] = useState({ key: 0, dir: 'none', active: false });
   const [showIntro, setShowIntro] = useState(() => {
     if (typeof window === 'undefined') return false;
     if (hasPlayedIntroInRuntime) return false;
@@ -53,6 +53,19 @@ export default function App() {
     return true;
   });
   const transitionTimerRef = useRef(null);
+  const navIndexRef = useRef(0);
+  const scrollPositionsRef = useRef(new Map());
+
+  const ROUTE_DEPTH = {
+    home: 0,
+    about: 1,
+    services: 1,
+    work: 1,
+    team: 1,
+    contact: 1,
+    'case-study': 2,
+    'not-found': 1
+  };
 
   // Sync route SEO metadata and optional GA4 page views
   useEffect(() => {
@@ -62,22 +75,51 @@ export default function App() {
     }
   }, [currentPage]);
 
-  // Handle browser back/forward history navigation
+  // Initialize history index for direction-aware back/forward detection and handle popstate
   useEffect(() => {
-    const handlePopState = () => {
+    if (typeof window === 'undefined') return;
+    const currentState = window.history.state || {};
+    if (typeof currentState.navIndex !== 'number') {
+      window.history.replaceState({ ...currentState, page: currentPage, navIndex: 0 }, '');
+      navIndexRef.current = 0;
+    } else {
+      navIndexRef.current = currentState.navIndex;
+    }
+
+    const handlePopState = (e) => {
       const targetPage = resolvePageFromLocation();
-      
-      setTransitionState('exiting');
-      setTimeout(() => {
-        setCurrentPage(targetPage);
+      const targetIndex = typeof e.state?.navIndex === 'number' ? e.state.navIndex : 0;
+      const dir = targetIndex < navIndexRef.current ? 'backward' : targetIndex > navIndexRef.current ? 'forward' : 'backward';
+      navIndexRef.current = targetIndex;
+
+      if (transitionTimerRef.current) {
+        clearTimeout(transitionTimerRef.current);
+      }
+
+      setCurrentPage(targetPage);
+      setNavTransition((prev) => ({ key: prev.key + 1, dir, active: true }));
+
+      const savedScroll = scrollPositionsRef.current.get(targetIndex);
+      if (typeof savedScroll === 'number') {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedScroll, behavior: 'instant' });
+        });
+      } else {
         window.scrollTo({ top: 0, behavior: 'instant' });
-        setTransitionState('entering');
-        setTimeout(() => setTransitionState('idle'), 300);
-      }, 200);
+      }
+
+      transitionTimerRef.current = setTimeout(() => {
+        setNavTransition((prev) => ({ ...prev, active: false }));
+      }, 280);
     };
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      if (transitionTimerRef.current) {
+        clearTimeout(transitionTimerRef.current);
+      }
+    };
   }, []);
 
   const scrollToSection = (sectionId) => {
@@ -93,7 +135,7 @@ export default function App() {
       if (targetSection) {
         scrollToSection(targetSection);
         if (targetSection === 'contact') {
-          window.history.replaceState(null, '', '#contact');
+          window.history.replaceState(window.history.state, '', '#contact');
         }
       } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -105,43 +147,49 @@ export default function App() {
       clearTimeout(transitionTimerRef.current);
     }
 
-    // Step 1: Trigger smooth fade-out and progress bar
-    setTransitionState('exiting');
+    // Save current scroll position for browser back restoration
+    scrollPositionsRef.current.set(navIndexRef.current, window.scrollY || window.pageYOffset || 0);
+
+    let resolvedPage = 'home';
+    let targetUrl = '/';
+    if (page.startsWith('/work/') || page.startsWith('/case-study/')) {
+      resolvedPage = 'case-study';
+      targetUrl = page;
+    } else if (page === 'case-study') {
+      resolvedPage = 'case-study';
+      targetUrl = targetSection ? `/work/${targetSection}` : '/work';
+    } else if (page === 'work') {
+      resolvedPage = 'work';
+      targetUrl = targetSection ? `/work#${targetSection}` : '/work';
+    } else if (['services', 'about', 'team', 'contact'].includes(page)) {
+      resolvedPage = page;
+      targetUrl = `/${page}`;
+    } else {
+      resolvedPage = 'home';
+      targetUrl = targetSection ? `/#${targetSection}` : '/';
+    }
+
+    const currentDepth = ROUTE_DEPTH[currentPage] ?? 1;
+    const nextDepth = ROUTE_DEPTH[resolvedPage] ?? 1;
+    const dir = nextDepth < currentDepth ? 'backward' : 'forward';
+
+    const nextIndex = navIndexRef.current + 1;
+    navIndexRef.current = nextIndex;
+    window.history.pushState({ page: resolvedPage, navIndex: nextIndex }, '', targetUrl);
+
+    // Non-blocking immediate route swap with direction-aware entrance
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setCurrentPage(resolvedPage);
+    setNavTransition((prev) => ({ key: prev.key + 1, dir, active: true }));
+
+    if (targetSection && !page.startsWith('/work/')) {
+      setTimeout(() => scrollToSection(targetSection), 80);
+      setTimeout(() => scrollToSection(targetSection), 300);
+    }
 
     transitionTimerRef.current = setTimeout(() => {
-      // Step 2: Swap the view state and reset scroll instantaneously while invisible
-      window.scrollTo({ top: 0, behavior: 'instant' });
-
-      if (page.startsWith('/work/') || page.startsWith('/case-study/')) {
-        setCurrentPage('case-study');
-        window.history.pushState({ page: 'case-study' }, '', page);
-      } else if (page === 'case-study') {
-        setCurrentPage('case-study');
-        window.history.pushState({ page: 'case-study' }, '', targetSection ? `/work/${targetSection}` : '/work');
-      } else if (page === 'work') {
-        setCurrentPage('work');
-        window.history.pushState({ page: 'work' }, '', targetSection ? `/work#${targetSection}` : '/work');
-      } else if (['services', 'about', 'team', 'contact'].includes(page)) {
-        setCurrentPage(page);
-        window.history.pushState({ page }, '', `/${page}`);
-      } else {
-        setCurrentPage('home');
-        window.history.pushState({ page: 'home' }, '', targetSection ? `/#${targetSection}` : '/');
-      }
-
-      // Step 3: Trigger smooth entrance animation
-      setTransitionState('entering');
-
-      if (targetSection && !page.startsWith('/work/')) {
-        setTimeout(() => scrollToSection(targetSection), 100);
-        setTimeout(() => scrollToSection(targetSection), 350);
-      }
-
-      // Step 4: Settle to idle
-      setTimeout(() => {
-        setTransitionState('idle');
-      }, 300);
-    }, 220);
+      setNavTransition((prev) => ({ ...prev, active: false }));
+    }, 280);
   };
 
   const handleBookConsultation = () => {
@@ -179,11 +227,11 @@ export default function App() {
       )}
 
       {/* Top Page Route Transition Shimmer Bar */}
-      <div className={`page-route-progress-bar ${transitionState !== 'idle' ? 'active' : ''}`} />
+      <div className={`page-route-progress-bar ${navTransition.active ? 'active' : ''}`} />
 
       <Navbar currentPage={currentPage === 'case-study' ? 'work' : currentPage} onNavigate={navigateTo} />
 
-      <main className={`page-content-view page-view-${transitionState}`}>
+      <main key={navTransition.key} className={`page-content-view page-dir-${navTransition.dir}`}>
         <Suspense
           fallback={
             <div className="loading-fallback" role="status" aria-live="polite" style={{ flexDirection: 'column', gap: '0.85rem' }}>
