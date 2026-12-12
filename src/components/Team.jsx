@@ -75,6 +75,7 @@ export default function Team({ isStandalonePage = false }) {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [scrollEdges, setScrollEdges] = useState({ atStart: true, atEnd: false });
   const [isDragging, setIsDragging] = useState(false);
 
   const sectionRef = useRef(null);
@@ -125,21 +126,49 @@ export default function Team({ isStandalonePage = false }) {
     fetchTeam();
   }, []);
 
-  // Position at the start of Set 2 so members appear in order and wrap continuously both ways
-  useEffect(() => {
+  const syncScrollMetrics = () => {
     const container = trackWrapperRef.current;
     if (!container || members.length === 0) return;
 
-    const setInitialPos = () => {
-      const cards = container.querySelectorAll('.team-carousel-card');
-      if (cards.length >= members.length * 2) {
-        const targetCard = cards[members.length];
-        container.scrollLeft = Math.max(0, targetCard.offsetLeft - 8);
-      }
-    };
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    const currentLeft = container.scrollLeft;
+    setScrollEdges({
+      atStart: currentLeft <= 2,
+      atEnd: maxScroll <= 2 || currentLeft >= maxScroll - 2
+    });
 
-    const timer = setTimeout(setInitialPos, 60);
-    return () => clearTimeout(timer);
+    const cards = container.querySelectorAll('.team-carousel-card');
+    if (!cards.length) return;
+
+    if (currentLeft >= maxScroll - 2 && maxScroll > 2) {
+      setActiveIndex(members.length - 1);
+      return;
+    }
+
+    const leftEdge = currentLeft + 24;
+    let closestIdx = 0;
+    let minDistance = Infinity;
+
+    cards.forEach((card, idx) => {
+      const dist = Math.abs(card.offsetLeft - leftEdge);
+      if (dist < minDistance) {
+        minDistance = dist;
+        closestIdx = idx;
+      }
+    });
+
+    if (closestIdx !== activeIndex) {
+      setActiveIndex(closestIdx);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(syncScrollMetrics, 60);
+    window.addEventListener('resize', syncScrollMetrics, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', syncScrollMetrics);
+    };
   }, [members.length]);
 
   useEffect(() => {
@@ -152,13 +181,18 @@ export default function Team({ isStandalonePage = false }) {
     const container = trackWrapperRef.current;
     if (!container) return;
 
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    const clampedTarget = Math.min(maxScroll, Math.max(0, targetX));
+
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current);
       animFrameRef.current = null;
     }
 
     const startX = container.scrollLeft;
-    const distance = targetX - startX;
+    const distance = clampedTarget - startX;
+    if (Math.abs(distance) < 0.5) return;
+
     const startTime = performance.now();
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
@@ -170,7 +204,7 @@ export default function Team({ isStandalonePage = false }) {
       if (progress < 1) {
         animFrameRef.current = requestAnimationFrame(step);
       } else {
-        container.scrollLeft = targetX;
+        container.scrollLeft = clampedTarget;
         animFrameRef.current = null;
       }
     };
@@ -196,7 +230,7 @@ export default function Team({ isStandalonePage = false }) {
     smoothScrollTo(container.scrollLeft - cardStep);
   };
 
-  // Manual mouse click-and-drag horizontal scroll (no auto-scroll)
+  // Manual mouse click-and-drag horizontal scroll (no auto-scroll, no continuous loop)
   const handlePointerDown = (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     const container = trackWrapperRef.current;
@@ -231,49 +265,12 @@ export default function Team({ isStandalonePage = false }) {
     } catch {}
   };
 
-  const handleScroll = () => {
-    const container = trackWrapperRef.current;
-    if (!container || members.length === 0) return;
-
-    const cards = container.querySelectorAll('.team-carousel-card');
-    if (!cards.length) return;
-
-    // Seamless infinite wrap normalization during manual scrolling
-    if (cards.length >= members.length * 2) {
-      const singleSetWidth = cards[members.length].offsetLeft - cards[0].offsetLeft;
-      if (singleSetWidth > 0) {
-        if (container.scrollLeft >= singleSetWidth * 2) {
-          container.scrollLeft -= singleSetWidth;
-        } else if (container.scrollLeft < singleSetWidth * 0.4) {
-          container.scrollLeft += singleSetWidth;
-        }
-      }
-    }
-
-    const leftEdge = container.scrollLeft + 24;
-    let closestIdx = 0;
-    let minDistance = Infinity;
-
-    cards.forEach((card, idx) => {
-      const dist = Math.abs(card.offsetLeft - leftEdge);
-      if (dist < minDistance) {
-        minDistance = dist;
-        closestIdx = idx;
-      }
-    });
-
-    const activeModulo = closestIdx % members.length;
-    if (activeModulo !== activeIndex) {
-      setActiveIndex(activeModulo);
-    }
-  };
-
   const totalDisplayNum = String(members.length).padStart(2, '0');
 
   return (
     <section id="team" ref={sectionRef} className="section light-theme bg-light">
       <div className="container">
-        {/* Section Header with Manual Carousel Controls */}
+        {/* Section Header with Manual Scroll Controls */}
         <div className="team-header-wrapper">
           <div className="text-center section-header">
             <div className="section-badge">Leadership &amp; Core Collective</div>
@@ -289,6 +286,8 @@ export default function Team({ isStandalonePage = false }) {
                 type="button"
                 className="carousel-arrow-btn prev-btn"
                 onClick={handlePrev}
+                disabled={scrollEdges.atStart}
+                style={scrollEdges.atStart ? { opacity: 0.45, cursor: 'default' } : undefined}
                 aria-label="Previous team member"
                 title="Previous Member"
               >
@@ -305,6 +304,8 @@ export default function Team({ isStandalonePage = false }) {
                 type="button"
                 className="carousel-arrow-btn next-btn"
                 onClick={handleNext}
+                disabled={scrollEdges.atEnd}
+                style={scrollEdges.atEnd ? { opacity: 0.45, cursor: 'default' } : undefined}
                 aria-label="Next team member"
                 title="Next Member"
               >
@@ -314,7 +315,7 @@ export default function Team({ isStandalonePage = false }) {
           )}
         </div>
 
-        {/* Continuous Manual Horizontal Team Track (No Auto-Scroll) */}
+        {/* Manual Horizontal Scrollable Team Track (Left-to-Right, Non-Continuous) */}
         <div
           ref={trackWrapperRef}
           className={`team-marquee-wrapper ${isDragging ? 'is-dragging' : ''}`}
@@ -322,8 +323,8 @@ export default function Team({ isStandalonePage = false }) {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          onScroll={handleScroll}
-          aria-label="Team members horizontal scrollable showcase"
+          onScroll={syncScrollMetrics}
+          aria-label="Team members horizontal scrollable list"
         >
           <div className="team-marquee-track">
             {loading && members.length === 0 ? (
@@ -337,32 +338,13 @@ export default function Team({ isStandalonePage = false }) {
                 </div>
               ))
             ) : (
-              <>
-                {/* Set 1: Left continuous buffer */}
-                {members.map((member) => (
-                  <TeamCard
-                    key={`t1-${member.id}`}
-                    member={member}
-                    CardHeadingTag={CardHeadingTag}
-                  />
-                ))}
-                {/* Set 2: Primary continuous strip */}
-                {members.map((member) => (
-                  <TeamCard
-                    key={`t2-${member.id}`}
-                    member={member}
-                    CardHeadingTag={CardHeadingTag}
-                  />
-                ))}
-                {/* Set 3: Right continuous buffer */}
-                {members.map((member) => (
-                  <TeamCard
-                    key={`t3-${member.id}`}
-                    member={member}
-                    CardHeadingTag={CardHeadingTag}
-                  />
-                ))}
-              </>
+              members.map((member) => (
+                <TeamCard
+                  key={member.id}
+                  member={member}
+                  CardHeadingTag={CardHeadingTag}
+                />
+              ))
             )}
           </div>
         </div>
