@@ -481,57 +481,6 @@ export default function TeamMemberEditor() {
                 <input type="text" className="admin-input" value={formData.icon || ''} onChange={e => setFormData({...formData, icon: e.target.value})} placeholder="e.g. Crown" />
                 <span style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginTop: '0.5rem', display: 'block' }}>Lucide icon name.</span>
               </div>
-              <div className="admin-form-group">
-                <label htmlFor="overview-display-order">Display Order (Auto &amp; Manual)</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="admin-btn-secondary"
-                    onClick={() => adjustOrder(-1)}
-                    disabled={(parseInt(formData.display_order, 10) || 1) <= 1}
-                    style={{ padding: '0.5rem', minWidth: '42px', minHeight: '42px' }}
-                    aria-label="Decrease display order"
-                  >
-                    <Minus size={16} />
-                  </button>
-                  <input
-                    id="overview-display-order"
-                    type="number"
-                    min="1"
-                    max={maxOrderBound}
-                    className="admin-input"
-                    value={formData.display_order}
-                    onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value, 10) || 1 })}
-                    style={{ width: '100px', textAlign: 'center', fontWeight: 600 }}
-                  />
-                  <button
-                    type="button"
-                    className="admin-btn-secondary"
-                    onClick={() => adjustOrder(1)}
-                    disabled={(parseInt(formData.display_order, 10) || 1) >= maxOrderBound}
-                    style={{ padding: '0.5rem', minWidth: '42px', minHeight: '42px' }}
-                    aria-label="Increase display order"
-                  >
-                    <Plus size={16} />
-                  </button>
-                  {isNew && (
-                    <button
-                      type="button"
-                      className="admin-btn-secondary"
-                      onClick={() => setFormData({ ...formData, display_order: autoNextOrder })}
-                      style={{ minHeight: '42px', fontSize: '0.82rem' }}
-                    >
-                      <RotateCcw size={14} />
-                      <span>Auto (#{autoNextOrder})</span>
-                    </button>
-                  )}
-                </div>
-                <span style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginTop: '0.35rem', display: 'block' }}>
-                  {isNew
-                    ? `Automatically assigned position #${autoNextOrder} (${totalMembersCount} existing). Adjust manually anytime — other members shift automatically.`
-                    : `Position within ${maxOrderBound} team members. Changing this automatically shifts other members up or down.`}
-                </span>
-              </div>
             </div>
           )}
 
@@ -730,9 +679,22 @@ export default function TeamMemberEditor() {
                   >
                     <Plus size={16} />
                   </button>
+                  {isNew && (
+                    <button
+                      type="button"
+                      className="admin-btn-secondary"
+                      onClick={() => setFormData({ ...formData, display_order: autoNextOrder })}
+                      style={{ minHeight: '42px', fontSize: '0.82rem' }}
+                    >
+                      <RotateCcw size={14} />
+                      <span>Auto (#{autoNextOrder})</span>
+                    </button>
+                  )}
                 </div>
                 <span style={{ fontSize: '0.8rem', color: 'var(--admin-text-muted)', marginTop: '0.35rem', display: 'block' }}>
-                  Automatically keeps positions 1–{maxOrderBound} unique when saving.
+                  {isNew
+                    ? `Automatically assigned position #${autoNextOrder} (${totalMembersCount} existing). Adjust manually anytime — other members shift automatically.`
+                    : `Automatically keeps positions 1–${maxOrderBound} unique when saving.`}
                 </span>
               </div>
             </div>
