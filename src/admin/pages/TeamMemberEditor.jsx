@@ -49,7 +49,7 @@ export default function TeamMemberEditor() {
   
   const [formData, setFormData] = useState({
     name: '', role: '', department: '', bio: '', image_url: '',
-    icon: 'Crown', skills: [], linkedin_url: '', status: 'DRAFT', display_order: 0
+    icon: 'Crown', skills: [], status: 'DRAFT', display_order: 0
   });
 
   const [skillInput, setSkillInput] = useState('');
@@ -126,7 +126,7 @@ export default function TeamMemberEditor() {
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
     { id: 'bio', label: 'Biography', icon: Type },
-    { id: 'skills', label: 'Skills & Links', icon: List },
+    { id: 'skills', label: 'Skills', icon: List },
     { id: 'media', label: 'Photo', icon: ImageIcon },
     { id: 'publishing', label: 'Publishing', icon: CheckCircle }
   ];
@@ -291,9 +291,16 @@ export default function TeamMemberEditor() {
       }
 
       const payload = {
-        ...formData,
         name: formData.name.trim(),
-        role: formData.role.trim()
+        role: formData.role.trim(),
+        department: formData.department?.trim() || '',
+        bio: formData.bio || '',
+        image_url: formData.image_url || '',
+        icon: formData.icon?.trim() || 'Crown',
+        skills: Array.isArray(formData.skills) ? formData.skills : [],
+        status: formData.status || 'DRAFT',
+        display_order: parseInt(formData.display_order, 10) || 1,
+        updated_at: new Date().toISOString()
       };
       const oldStoragePath = extractTeamStoragePath(originalImageUrl);
 
@@ -539,11 +546,6 @@ export default function TeamMemberEditor() {
 
           {activeTab === 'skills' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div className="admin-form-group">
-                <label>LinkedIn URL</label>
-                <input type="url" className="admin-input" value={formData.linkedin_url || ''} onChange={e => setFormData({...formData, linkedin_url: e.target.value})} placeholder="https://linkedin.com/in/..." />
-              </div>
-              
               <div className="admin-form-group">
                 <label>Skills</label>
                 <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
