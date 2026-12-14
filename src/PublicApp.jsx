@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
@@ -15,6 +15,7 @@ import MobileBottomNav from './components/MobileBottomNav';
 import CinematicLoader from './components/CinematicLoader';
 import { applyPageSeo } from './lib/seo';
 import { trackPageView } from './lib/analytics';
+import { useScrollReveal } from './lib/motion';
 
 // Play cinematic intro once per SPA runtime (never replays on internal navigation)
 let hasPlayedIntroInRuntime = false;
@@ -45,6 +46,7 @@ export default function App() {
   const [activeProject, setActiveProject] = useState(null);
   const [activePolicy, setActivePolicy] = useState(null);
   const [preselectedService, setPreselectedService] = useState('');
+  const [navScrollTarget, setNavScrollTarget] = useState('');
   const [navTransition, setNavTransition] = useState({ key: 0, dir: 'none', active: false });
   const [showIntro, setShowIntro] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -53,18 +55,31 @@ export default function App() {
     return true;
   });
   const transitionTimerRef = useRef(null);
+  const navTargetTimerRef = useRef(null);
   const navIndexRef = useRef(0);
   const scrollPositionsRef = useRef(new Map());
+  const pendingSectionRef = useRef('');
+  const currentNavOrderRef = useRef(0);
+  const homeFlowRef = useRef(null);
 
-  const ROUTE_DEPTH = {
-    home: 0,
-    about: 1,
-    services: 1,
-    work: 1,
-    team: 1,
-    contact: 1,
-    'case-study': 2,
-    'not-found': 1
+  const getRouteOrder = (page, section = '') => {
+    if (page === 'case-study') return 5.5;
+    if (page === 'work') return 5;
+    if (page === 'team') return 6;
+    if (page === 'services') return 2;
+    if (page === 'about') return 1;
+    if (page === 'contact') return 8;
+    if (page === 'home') {
+      if (section === 'about') return 1;
+      if (section === 'services') return 2;
+      if (section === 'why-us') return 3;
+      if (section === 'process') return 4;
+      if (section === 'team') return 6;
+      if (section === 'guarantee') return 7;
+      if (section === 'contact') return 8;
+      return 0;
+    }
+    return 0;
   };
 
   // Sync route SEO metadata and optional GA4 page views
@@ -75,9 +90,10 @@ export default function App() {
     }
   }, [currentPage]);
 
-  // Initialize history index for direction-aware back/forward detection and handle popstate
+  // Initialize current nav order & history index for direction-aware back/forward detection
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    currentNavOrderRef.current = getRouteOrder(currentPage, window.location.hash.replace(/^#/, ''));
     const currentState = window.history.state || {};
     if (typeof currentState.navIndex !== 'number') {
       window.history.replaceState({ ...currentState, page: currentPage, navIndex: 0 }, '');
@@ -86,25 +102,42 @@ export default function App() {
       navIndexRef.current = currentState.navIndex;
     }
 
+    const cancelNavTargetLock = () => {
+      if (navTargetTimerRef.current) {
+        clearTimeout(navTargetTimerRef.current);
+        navTargetTimerRef.current = null;
+      }
+      setNavScrollTarget('');
+    };
+
     const handlePopState = (e) => {
       const targetPage = resolvePageFromLocation();
       const targetIndex = typeof e.state?.navIndex === 'number' ? e.state.navIndex : 0;
       const dir = targetIndex < navIndexRef.current ? 'backward' : targetIndex > navIndexRef.current ? 'forward' : 'backward';
       navIndexRef.current = targetIndex;
+      const hashSection = window.location.hash.replace(/^#/, '');
+      currentNavOrderRef.current = getRouteOrder(targetPage, hashSection);
+      cancelNavTargetLock();
 
       if (transitionTimerRef.current) {
         clearTimeout(transitionTimerRef.current);
       }
 
+      const savedScroll = scrollPositionsRef.current.get(targetIndex);
+      if (targetPage === 'home' && hashSection && typeof savedScroll !== 'number') {
+        pendingSectionRef.current = hashSection;
+      } else {
+        pendingSectionRef.current = '';
+      }
+
       setCurrentPage(targetPage);
       setNavTransition((prev) => ({ key: prev.key + 1, dir, active: true }));
 
-      const savedScroll = scrollPositionsRef.current.get(targetIndex);
       if (typeof savedScroll === 'number') {
         requestAnimationFrame(() => {
           window.scrollTo({ top: savedScroll, behavior: 'instant' });
         });
-      } else {
+      } else if (!pendingSectionRef.current) {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
 
@@ -114,30 +147,68 @@ export default function App() {
     };
 
     window.addEventListener('popstate', handlePopState);
+    window.addEventListener('wheel', cancelNavTargetLock, { passive: true });
+    window.addEventListener('touchstart', cancelNavTargetLock, { passive: true });
     return () => {
       window.removeEventListener('popstate', handlePopState);
-      if (transitionTimerRef.current) {
-        clearTimeout(transitionTimerRef.current);
-      }
+      window.removeEventListener('wheel', cancelNavTargetLock);
+      window.removeEventListener('touchstart', cancelNavTargetLock);
+      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+      if (navTargetTimerRef.current) clearTimeout(navTargetTimerRef.current);
     };
   }, []);
+
+  // Pre-paint anchor positioning when transitioning from a standalone page (e.g. Team -> Trust)
+  // so there is zero Hero flash and zero staggered scroll lag.
+  useLayoutEffect(() => {
+    const targetSection = pendingSectionRef.current;
+    if (!targetSection || currentPage !== 'home') return;
+    pendingSectionRef.current = '';
+    const el = document.getElementById(targetSection);
+    if (el) {
+      const navHeight = document.getElementById('navbar')?.offsetHeight || 72;
+      const targetPos = Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - navHeight);
+      window.scrollTo({ top: targetPos, behavior: 'instant' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [currentPage, navTransition.key]);
+
+  // Smooth, subtle main-page scroll reveal below the fold (always runs after pre-paint anchor)
+  useScrollReveal(homeFlowRef, `${currentPage}-${navTransition.key}`);
+
+  const lockNavTarget = (target, durationMs = 680) => {
+    if (navTargetTimerRef.current) {
+      clearTimeout(navTargetTimerRef.current);
+    }
+    setNavScrollTarget(target);
+    navTargetTimerRef.current = setTimeout(() => {
+      setNavScrollTarget('');
+      navTargetTimerRef.current = null;
+    }, durationMs);
+  };
 
   const scrollToSection = (sectionId) => {
     const el = document.getElementById(sectionId);
     if (!el) return;
     const navHeight = document.getElementById('navbar')?.offsetHeight || 72;
-    const targetPos = el.getBoundingClientRect().top + window.pageYOffset - navHeight;
+    const targetPos = Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - navHeight);
     window.scrollTo({ top: targetPos, behavior: 'smooth' });
   };
 
   const navigateTo = (page, targetSection = '') => {
     if (page === currentPage) {
       if (targetSection) {
+        currentNavOrderRef.current = getRouteOrder('home', targetSection);
+        lockNavTarget(targetSection, 680);
         scrollToSection(targetSection);
-        if (targetSection === 'contact') {
-          window.history.replaceState(window.history.state, '', '#contact');
-        }
+        const nextHashUrl = targetSection === 'hero' ? '/' : `/#${targetSection}`;
+        window.history.replaceState(window.history.state, '', nextHashUrl);
       } else {
+        if (currentPage === 'home') {
+          currentNavOrderRef.current = 0;
+          lockNavTarget('hero', 680);
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       return;
@@ -166,26 +237,34 @@ export default function App() {
       targetUrl = `/${page}`;
     } else {
       resolvedPage = 'home';
-      targetUrl = targetSection ? `/#${targetSection}` : '/';
+      targetUrl = targetSection && targetSection !== 'hero' ? `/#${targetSection}` : '/';
     }
 
-    const currentDepth = ROUTE_DEPTH[currentPage] ?? 1;
-    const nextDepth = ROUTE_DEPTH[resolvedPage] ?? 1;
-    const dir = nextDepth < currentDepth ? 'backward' : 'forward';
+    const prevOrder = currentNavOrderRef.current;
+    const nextOrder = getRouteOrder(resolvedPage, targetSection);
+    const dir = nextOrder < prevOrder ? 'backward' : 'forward';
+    currentNavOrderRef.current = nextOrder;
 
     const nextIndex = navIndexRef.current + 1;
     navIndexRef.current = nextIndex;
     window.history.pushState({ page: resolvedPage, navIndex: nextIndex }, '', targetUrl);
 
+    if (resolvedPage === 'home' && targetSection && targetSection !== 'hero') {
+      pendingSectionRef.current = targetSection;
+      lockNavTarget(targetSection, 340);
+    } else {
+      pendingSectionRef.current = '';
+      if (navTargetTimerRef.current) {
+        clearTimeout(navTargetTimerRef.current);
+        navTargetTimerRef.current = null;
+      }
+      setNavScrollTarget('');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
     // Non-blocking immediate route swap with direction-aware entrance
-    window.scrollTo({ top: 0, behavior: 'instant' });
     setCurrentPage(resolvedPage);
     setNavTransition((prev) => ({ key: prev.key + 1, dir, active: true }));
-
-    if (targetSection && !page.startsWith('/work/')) {
-      setTimeout(() => scrollToSection(targetSection), 80);
-      setTimeout(() => scrollToSection(targetSection), 300);
-    }
 
     transitionTimerRef.current = setTimeout(() => {
       setNavTransition((prev) => ({ ...prev, active: false }));
@@ -229,7 +308,11 @@ export default function App() {
       {/* Top Page Route Transition Shimmer Bar */}
       <div className={`page-route-progress-bar ${navTransition.active ? 'active' : ''}`} />
 
-      <Navbar currentPage={currentPage === 'case-study' ? 'work' : currentPage} onNavigate={navigateTo} />
+      <Navbar
+        currentPage={currentPage === 'case-study' ? 'work' : currentPage}
+        navScrollTarget={navScrollTarget}
+        onNavigate={navigateTo}
+      />
 
       <main key={navTransition.key} className={`page-content-view page-dir-${navTransition.dir}`}>
         <Suspense
@@ -308,7 +391,7 @@ export default function App() {
         )}
 
         {currentPage === 'home' && (
-          <div className="home-sections-flow">
+          <div ref={homeFlowRef} className="home-sections-flow">
             <Hero
               onExploreWorks={() => navigateTo('work')}
               onBookConsultation={handleBookConsultation}

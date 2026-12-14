@@ -3,10 +3,10 @@ import { Phone, X, MessageCircle } from 'lucide-react';
 import { useMagnetic } from '../lib/motion';
 import { TabIndicator } from './motion/MotionPrimitives';
 
-export default function Navbar({ currentPage = 'home', onNavigate }) {
+export default function Navbar({ currentPage = 'home', navScrollTarget = '', onNavigate }) {
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState('hero');
+  const [scrolledSection, setScrolledSection] = useState('hero');
   const navLinksRef = useRef(null);
   const ctaRef = useRef(null);
 
@@ -22,12 +22,7 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
   }, [drawerOpen]);
 
   useEffect(() => {
-    if (currentPage === 'work') {
-      setActiveSection('work');
-      return;
-    }
-
-    const sectionIds = ['hero', 'about', 'services', 'why-us', 'process', 'team', 'guarantee', 'contact'];
+    const sectionIds = ['hero', 'about', 'services', 'why-us', 'process', 'team', 'guarantee', 'cta-banner', 'contact'];
     let rafId = null;
 
     const updateNavOnScroll = () => {
@@ -35,12 +30,15 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
       const isScrolled = window.scrollY > 40;
       setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
 
+      if (currentPage !== 'home') return;
+
       for (const id of sectionIds) {
         const el = document.getElementById(id);
         if (el) {
           const rect = el.getBoundingClientRect();
           if (rect.top <= 140 && rect.bottom >= 140) {
-            setActiveSection((prev) => (prev === id ? prev : id));
+            const mappedId = id === 'cta-banner' ? 'guarantee' : id;
+            setScrolledSection((prev) => (prev === mappedId ? prev : mappedId));
             break;
           }
         }
@@ -58,7 +56,12 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
       window.removeEventListener('scroll', handleScroll);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
-  }, [currentPage]);
+  }, [currentPage, navScrollTarget]);
+
+  const activeSection =
+    currentPage !== 'home'
+      ? currentPage
+      : navScrollTarget || scrolledSection;
 
   const closeDrawer = () => setDrawerOpen(false);
 
@@ -236,11 +239,11 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
           <li><a href="/" className={`drawer-link ${currentPage === 'home' && activeSection === 'hero' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'home', 'hero')}>Home</a></li>
           <li><a href="/about" className={`drawer-link ${currentPage === 'about' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'about')}>About</a></li>
           <li><a href="/services" className={`drawer-link ${currentPage === 'services' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'services')}>Services</a></li>
-          <li><a href="/#why-us" className="drawer-link" onClick={(e) => handleNavClick(e, 'home', 'why-us')}>Why Choose Us</a></li>
-          <li><a href="/#process" className="drawer-link" onClick={(e) => handleNavClick(e, 'home', 'process')}>Our Process</a></li>
+          <li><a href="/#why-us" className={`drawer-link ${currentPage === 'home' && activeSection === 'why-us' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'home', 'why-us')}>Why Choose Us</a></li>
+          <li><a href="/#process" className={`drawer-link ${currentPage === 'home' && activeSection === 'process' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'home', 'process')}>Our Process</a></li>
           <li><a href="/work" className={`drawer-link ${currentPage === 'work' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'work')}>Explore Works</a></li>
           <li><a href="/team" className={`drawer-link ${currentPage === 'team' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'team')}>Our Team</a></li>
-          <li><a href="/#guarantee" className="drawer-link" onClick={(e) => handleNavClick(e, 'home', 'guarantee')}>Why Trust Us</a></li>
+          <li><a href="/#guarantee" className={`drawer-link ${currentPage === 'home' && activeSection === 'guarantee' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'home', 'guarantee')}>Why Trust Us</a></li>
           <li><a href="/contact" className={`drawer-link ${currentPage === 'contact' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'contact')}>Contact</a></li>
         </ul>
 
@@ -262,7 +265,7 @@ export default function Navbar({ currentPage = 'home', onNavigate }) {
         </div>
       </div>
 
-      {drawerOpen && <div className="drawer-backdrop open" onClick={closeDrawer}></div>}
+      <div className={`drawer-backdrop ${drawerOpen ? 'open' : ''}`} onClick={closeDrawer} aria-hidden={!drawerOpen}></div>
     </>
   );
 }

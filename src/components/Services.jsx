@@ -98,12 +98,14 @@ function ServiceCard({ svc, isActive, onCardClick, onSelect, CardHeadingTag = 'h
   );
 }
 
+let cachedServicesData = null;
+
 export default function Services({ onSelectService, isStandalonePage = false }) {
   const HeadingTag = isStandalonePage ? 'h1' : 'h2';
   const CardHeadingTag = isStandalonePage ? 'h2' : 'h3';
   const [isVisible, setIsVisible] = useState(false);
-  const [servicesData, setServicesData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [servicesData, setServicesData] = useState(() => cachedServicesData || []);
+  const [loading, setLoading] = useState(() => !cachedServicesData);
   const [activeIndex, setActiveIndex] = useState(0);
   const sectionRef = useRef(null);
   const trackWrapperRef = useRef(null);
@@ -150,6 +152,7 @@ export default function Services({ onSelectService, isStandalonePage = false }) 
             ctaText: dbSvc.cta_text || 'Learn More',
             tags: dbSvc.features || []
           }));
+          cachedServicesData = mappedData;
           setServicesData(mappedData);
         }
       } catch (err) {

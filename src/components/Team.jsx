@@ -69,11 +69,13 @@ function TeamCard({ member, CardHeadingTag = 'h3' }) {
   );
 }
 
+let cachedTeamMembers = null;
+
 export default function Team({ isStandalonePage = false }) {
   const HeadingTag = isStandalonePage ? 'h1' : 'h2';
   const CardHeadingTag = isStandalonePage ? 'h2' : 'h3';
-  const [members, setMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [members, setMembers] = useState(() => cachedTeamMembers || []);
+  const [loading, setLoading] = useState(() => !cachedTeamMembers);
   const [activeIndex, setActiveIndex] = useState(0);
   const [scrollEdges, setScrollEdges] = useState({ atStart: true, atEnd: false });
   const [isDragging, setIsDragging] = useState(false);
@@ -115,6 +117,7 @@ export default function Team({ isStandalonePage = false }) {
               icon: getIcon(dbMember.icon)
             };
           });
+          cachedTeamMembers = mappedData;
           setMembers(mappedData);
         }
       } catch (err) {

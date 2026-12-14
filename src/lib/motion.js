@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 
 /**
  * Global Motion Design Tokens
@@ -343,10 +343,12 @@ export function useTabIndicator(listRef, activeKey, { mode = 'pill' } = {}) {
       return;
     }
 
-    const left = activeEl.offsetLeft;
-    const top = activeEl.offsetTop;
-    const width = activeEl.offsetWidth;
-    const height = activeEl.offsetHeight;
+    const listRect = listEl.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+    const left = activeRect.left - listRect.left + listEl.scrollLeft - listEl.clientLeft;
+    const top = activeRect.top - listRect.top + listEl.scrollTop - listEl.clientTop;
+    const width = activeRect.width;
+    const height = activeRect.height;
 
     if (width <= 0 || height <= 0) return;
 
@@ -354,15 +356,15 @@ export function useTabIndicator(listRef, activeKey, { mode = 'pill' } = {}) {
       mode === 'underline'
         ? {
             opacity: 1,
-            width: `${width}px`,
+            width: `${Math.round(width)}px`,
             height: '2px',
-            transform: `translate3d(${left}px, ${top + height - 2}px, 0)`
+            transform: `translate3d(${Math.round(left)}px, ${Math.round(top + height - 2)}px, 0)`
           }
         : {
             opacity: 1,
-            width: `${width}px`,
-            height: `${height}px`,
-            transform: `translate3d(${left}px, ${top}px, 0)`
+            width: `${Math.round(width)}px`,
+            height: `${Math.round(height)}px`,
+            transform: `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`
           };
 
     if (!hasPositionedRef.current) {
@@ -493,4 +495,116 @@ export function useFlipList(containerRef, itemKeys, { duration = MOTION_CONFIG.d
       anims.clear();
     };
   }, []);
+}
+
+/**
+ * Simple, smooth, zero-jank main-page scroll reveal.
+ * Runs only on elements currently below the fold so visible/hash-targeted
+ * sections never flash blank, and removes reveal classes once settled so card
+ * hover transitions stay conflict-free.
+ */
+export function useScrollReveal(containerRef, activeKey = '') {
+  useLayoutEffect(() => {
+    const container = containerRef?.current;
+    if (!container || prefersReducedMotion() || typeof IntersectionObserver !== 'function') {
+      return;
+    }
+
+    const targets = Array.from(
+      container.querySelectorAll(
+        'section:not(#hero) .section-header, ' +
+          '.about-card, .industries-strip, ' +
+          '.feature-card, ' +
+          '.process-step-card, .process-works-banner, ' +
+          '.trust-card, .pull-quote-wrapper, ' +
+          '.cta-banner-card, ' +
+          '.contact-info-col, .contact-form-wrapper'
+      )
+    );
+
+    if (targets.length === 0) return;
+
+    const cleanupTimers = new Set();
+    const pendingNodes = [];
+    const perSectionCount = new Map();
+    const foldThreshold = window.innerHeight * 0.94;
+
+    targets.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      // Keep everything currently in or above the viewport immediately visible
+      if (rect.top < foldThreshold) {
+        el.classList.remove('motion-scroll-item', 'is-waiting');
+        el.style.removeProperty('--reveal-delay');
+        return;
+      }
+
+      const sectionEl = el.closest('section') || container;
+      const idxInSection = perSectionCount.get(sectionEl) || 0;
+      perSectionCount.set(sectionEl, idxInSection + 1);
+      const delayMs = el.classList.contains('section-header')
+        ? 0
+        : Math.min(idxInSection, 4) * 45;
+
+      el.style.setProperty('--reveal-delay', `${delayMs}ms`);
+      el.classList.add('motion-scroll-item', 'is-waiting');
+      pendingNodes.push({ el, delayMs });
+    });
+
+    if (pendingNodes.length === 0) return;
+
+    let revealRaf = null;
+    const queuedReveals = new Set();
+
+    const flushReveals = () => {
+      revealRaf = null;
+      queuedReveals.forEach((el) => {
+        const isPassed = el.getBoundingClientRect().top < 0;
+        if (isPassed) {
+          el.style.setProperty('--reveal-delay', '0ms');
+        }
+        el.classList.remove('is-waiting');
+        const delayMs = parseInt(el.style.getPropertyValue('--reveal-delay') || '0', 10) || 0;
+        const timer = setTimeout(() => {
+          cleanupTimers.delete(timer);
+          el.classList.remove('motion-scroll-item', 'is-waiting');
+          el.style.removeProperty('--reveal-delay');
+        }, 440 + delayMs);
+        cleanupTimers.add(timer);
+      });
+      queuedReveals.clear();
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let added = false;
+        entries.forEach((entry) => {
+          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight * 0.92) {
+            observer.unobserve(entry.target);
+            queuedReveals.add(entry.target);
+            added = true;
+          }
+        });
+        if (added && revealRaf === null) {
+          revealRaf = requestAnimationFrame(flushReveals);
+        }
+      },
+      {
+        threshold: 0.06,
+        rootMargin: '0px 0px -32px 0px'
+      }
+    );
+
+    pendingNodes.forEach(({ el }) => observer.observe(el));
+
+    return () => {
+      observer.disconnect();
+      if (revealRaf !== null) cancelAnimationFrame(revealRaf);
+      cleanupTimers.forEach((timer) => clearTimeout(timer));
+      cleanupTimers.clear();
+      pendingNodes.forEach(({ el }) => {
+        el.classList.remove('motion-scroll-item', 'is-waiting');
+        el.style.removeProperty('--reveal-delay');
+      });
+    };
+  }, [containerRef, activeKey]);
 }

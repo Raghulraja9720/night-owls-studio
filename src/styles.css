@@ -819,7 +819,11 @@ ul {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(192, 192, 192, 0.5);
-  transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition:
+    background-color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .navbar.scrolled {
@@ -921,7 +925,7 @@ ul {
   color: var(--dark-graphite);
   position: relative;
   padding: 0.4rem 0;
-  transition: color 0.2s ease;
+  transition: color 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-link:hover,
@@ -1060,7 +1064,7 @@ ul {
 .mobile-drawer {
   position: fixed;
   top: 0;
-  right: -340px;
+  right: 0;
   width: min(310px, 86vw);
   height: 100vh;
   height: 100dvh;
@@ -1074,13 +1078,18 @@ ul {
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 1.5rem));
   display: flex;
   flex-direction: column;
-  transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translate3d(105%, 0, 0);
+  visibility: hidden;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 
 .mobile-drawer.open {
-  right: 0;
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
 }
 
 .drawer-header {
@@ -1145,12 +1154,16 @@ ul {
   z-index: 1500;
   opacity: 0;
   visibility: hidden;
-  transition: var(--transition-fast);
+  pointer-events: none;
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .drawer-backdrop.open {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
 }
 
 /* ================= SECTION 1: HERO ================= */
@@ -4270,9 +4283,6 @@ ul {
 .page-content-view {
   width: 100%;
   min-height: 80vh;
-  transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 .page-content-view.page-view-idle {

@@ -155,10 +155,10 @@
 
 .motion-tab-indicator.is-ready {
   transition:
-    transform var(--motion-dur-tab) var(--motion-ease-out),
-    width var(--motion-dur-tab) var(--motion-ease-out),
-    height var(--motion-dur-tab) var(--motion-ease-out),
-    opacity 160ms ease;
+    transform 260ms var(--motion-ease-out),
+    width 260ms var(--motion-ease-out),
+    height 260ms var(--motion-ease-out),
+    opacity 180ms var(--motion-ease-out);
 }
 
 .motion-tab-indicator-pill {
@@ -200,6 +200,17 @@
 }
 
 .motion-tablist.has-tab-indicator .nav-link::after {
+  background-color: rgba(0, 0, 0, 0.24);
+  transform: scaleX(0);
+  transition: transform var(--motion-dur-hover) var(--motion-ease-out);
+}
+
+.motion-tablist.has-tab-indicator .nav-link:hover:not(.active)::after,
+.motion-tablist.has-tab-indicator .nav-link:focus-visible:not(.active)::after {
+  transform: scaleX(1);
+}
+
+.motion-tablist.has-tab-indicator .nav-link.active::after {
   display: none;
 }
 
@@ -418,17 +429,30 @@
    Interaction 09 — Direction-Aware Page Transitions (Non-Blocking)
    ========================================================================== */
 .page-content-view.page-dir-forward {
-  animation: pageSlideForward var(--motion-dur-page) var(--motion-ease-out) both;
+  animation: pageSlideForward 260ms var(--motion-ease-out) both;
 }
 
 .page-content-view.page-dir-backward {
-  animation: pageSlideBackward var(--motion-dur-page) var(--motion-ease-out) both;
+  animation: pageSlideBackward 260ms var(--motion-ease-out) both;
 }
 
 .page-content-view.page-dir-none {
   animation: none;
   opacity: 1;
   transform: none;
+}
+
+/* Main-page scroll reveal (GPU transform + opacity, zero layout shift) */
+.motion-scroll-item {
+  transition:
+    opacity 380ms var(--motion-ease-out) var(--reveal-delay, 0ms),
+    transform 380ms var(--motion-ease-out) var(--reveal-delay, 0ms);
+}
+
+.motion-scroll-item.is-waiting {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  will-change: opacity, transform;
 }
 
 @keyframes pageSlideForward {
@@ -612,6 +636,11 @@
 
   .motion-spotlight::after {
     display: none !important;
+  }
+
+  .motion-scroll-item.is-waiting {
+    opacity: 1 !important;
+    transform: none !important;
   }
 
   .motion-tab-indicator,
