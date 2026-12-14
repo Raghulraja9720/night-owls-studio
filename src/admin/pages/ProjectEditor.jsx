@@ -873,7 +873,7 @@ export default function ProjectEditor() {
                   {formData.seo_title || formData.title || 'Project Title — Case Study'} | The Syvorah Ventures
                 </div>
                 <div style={{ color: '#15803d', fontSize: '0.78rem', marginBottom: '0.35rem' }}>
-                  https://night-owls-studio.vercel.app/work/{formData.slug || 'project-slug'}
+                  https://syvorah-ventures.vercel.app/work/{formData.slug || 'project-slug'}
                 </div>
                 <div style={{ color: 'var(--admin-text-secondary)', fontSize: '0.85rem', lineHeight: 1.4 }}>
                   {formData.seo_description || formData.short_description || 'Explore the technical architecture and digital case study designed by The Syvorah Ventures.'}

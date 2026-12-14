@@ -20,7 +20,7 @@ INSERT INTO site_settings (
   'contact.nightowls.team@gmail.com',
   '+91 85318 07705',
   '918531807705',
-  'https://www.instagram.com/night_owls_studios/',
+  'https://www.instagram.com/the_syvorah_ventures?jplx=MXU0b2hoa25vemIxaA%3D%3D&utm_source=qr',
   '',
   '',
   'Night Owls Studio | Digital Engineering',

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Save, CheckCircle2, Loader2, Globe, Phone, Instagram, Facebook, Linkedin, Code } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { invalidateSiteSettingsCache } from '../../lib/siteSettingsCache';
+import { resolveInstagramUrl } from '../../lib/seo';
 
 export default function Settings() {
   const [settings, setSettings] = useState({
@@ -41,7 +42,10 @@ export default function Settings() {
           throw error;
         }
       } else if (data) {
-        setSettings(data);
+        setSettings({
+          ...data,
+          instagram: resolveInstagramUrl(data.instagram)
+        });
       }
     } catch (error) {
       console.error('Error fetching settings:', error);

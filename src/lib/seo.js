@@ -1,18 +1,45 @@
 /**
  * Centralized SEO, Canonical, Open Graph, and JSON-LD Configuration
  * for The Syvorah Ventures.
- * Production URL preserved as confirmed live deployment domain until migrated.
  */
-export const PRODUCTION_SITE_URL = 'https://night-owls-studio.vercel.app';
+export const PRODUCTION_SITE_URL = 'https://syvorah-ventures.vercel.app';
 export const BRAND_NAME = 'The Syvorah Ventures';
 export const DEFAULT_OG_IMAGE = `${PRODUCTION_SITE_URL}/assets/logo/syvorah-og-cover.png`;
 export const BRAND_LOGO_URL = `${PRODUCTION_SITE_URL}/assets/logo/syvorah-logo.png`;
+export const DEFAULT_INSTAGRAM_URL = 'https://www.instagram.com/the_syvorah_ventures?jplx=MXU0b2hoa25vemIxaA%3D%3D&utm_source=qr';
 
 export const VERIFIED_CONTACT = {
   email: 'contact.nightowls.team@gmail.com',
   telephone: '+91-85318-07705',
-  instagram: 'https://www.instagram.com/night_owls_studios/'
+  instagram: DEFAULT_INSTAGRAM_URL
 };
+
+/**
+ * Resolves the active Instagram profile URL, migrating empty or legacy
+ * night_owls_studios DB values to The Syvorah Ventures official profile.
+ */
+export function resolveInstagramUrl(configuredUrl) {
+  const trimmed = configuredUrl ? String(configuredUrl).trim() : '';
+  if (!trimmed || /night_owls_studios/i.test(trimmed)) {
+    return DEFAULT_INSTAGRAM_URL;
+  }
+  return trimmed;
+}
+
+/**
+ * Extracts a clean @handle from an Instagram URL without query parameters.
+ */
+export function getInstagramHandle(url) {
+  const target = url || DEFAULT_INSTAGRAM_URL;
+  try {
+    const parsed = new URL(target);
+    const slug = parsed.pathname.split('/').filter(Boolean).pop();
+    return slug ? `@${slug}` : '@the_syvorah_ventures';
+  } catch {
+    const clean = String(target).split(/[?#]/)[0].split('/').filter(Boolean).pop();
+    return clean ? `@${clean}` : '@the_syvorah_ventures';
+  }
+}
 
 export const ROUTE_SEO = {
   home: {
@@ -134,7 +161,7 @@ function updateRouteJsonLd(schemaObj) {
 function isPreviewDeployment() {
   if (typeof window === 'undefined') return false;
   const host = window.location.hostname;
-  return host.endsWith('.vercel.app') && host !== 'night-owls-studio.vercel.app';
+  return host.endsWith('.vercel.app') && host !== 'syvorah-ventures.vercel.app';
 }
 
 function toAbsoluteUrl(maybeRelative) {

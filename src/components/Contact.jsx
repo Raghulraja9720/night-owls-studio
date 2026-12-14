@@ -3,13 +3,13 @@ import { MessageCircle, Phone, Mail, Send, CheckCircle2, Instagram } from 'lucid
 import { supabase } from '../lib/supabase';
 import { getSiteSettings } from '../lib/siteSettingsCache';
 import { trackSeoEvent } from '../lib/analytics';
+import { resolveInstagramUrl, getInstagramHandle } from '../lib/seo';
 import { CollapsibleSection } from './motion/MotionPrimitives';
 
 // Fallback values in case DB fetch fails or is not set up
 const FALLBACK_WHATSAPP = '918531807705';
 const FALLBACK_PHONE = '+91 85318 07705';
 const FALLBACK_EMAIL = 'contact.nightowls.team@gmail.com';
-const FALLBACK_INSTA = 'https://www.instagram.com/night_owls_studios/';
 
 export default function Contact({ preselectedService, isStandalonePage = false }) {
   const HeadingTag = isStandalonePage ? 'h1' : 'h2';
@@ -190,7 +190,7 @@ export default function Contact({ preselectedService, isStandalonePage = false }
 
               {/* Instagram Card */}
               <a
-                href={siteSettings?.instagram || FALLBACK_INSTA}
+                href={resolveInstagramUrl(siteSettings?.instagram)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="quick-contact-card instagram-card"
@@ -200,7 +200,7 @@ export default function Contact({ preselectedService, isStandalonePage = false }
                 </div>
                 <div className="quick-details">
                   <span className="quick-label">Instagram</span>
-                  <span className="quick-value">{siteSettings?.instagram ? '@' + siteSettings.instagram.split('/').filter(Boolean).pop() : '@night_owls_studios'}</span>
+                  <span className="quick-value">{getInstagramHandle(resolveInstagramUrl(siteSettings?.instagram))}</span>
                   <span className="quick-sub">Follow &amp; DM us on Instagram &rarr;</span>
                 </div>
               </a>

@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { MessageCircle, Mail, Instagram, Phone } from 'lucide-react';
 import { getSiteSettings } from '../lib/siteSettingsCache';
+import { resolveInstagramUrl, getInstagramHandle } from '../lib/seo';
 
 // Fallback values in case DB fetch fails or is not set up
 const FALLBACK_WHATSAPP = '918531807705';
 const FALLBACK_PHONE = '+91 85318 07705';
 const FALLBACK_EMAIL = 'contact.nightowls.team@gmail.com';
-const FALLBACK_INSTA = 'https://www.instagram.com/night_owls_studios/';
 
 export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
   const currentYear = new Date().getFullYear();
@@ -18,7 +18,10 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
     getSiteSettings().then((data) => {
       if (active && data) setSiteSettings(data);
     });
-    return () => { active = false; };
+    const instagramUrl = resolveInstagramUrl(siteSettings?.instagram);
+  const instagramHandle = getInstagramHandle(instagramUrl);
+
+  return () => { active = false; };
   }, []);
 
   const handleFooterNav = (e, page, section = '') => {
@@ -27,6 +30,9 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
       onNavigate(page, section);
     }
   };
+
+  const instagramUrl = resolveInstagramUrl(siteSettings?.instagram);
+  const instagramHandle = getInstagramHandle(instagramUrl);
 
   return (
     <footer className="footer dark-theme">
@@ -67,7 +73,7 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
                 <MessageCircle size={18} />
               </a>
               <a
-                href={siteSettings?.instagram || FALLBACK_INSTA}
+                href={instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="social-icon"
@@ -116,7 +122,7 @@ export default function Footer({ onOpenPolicy, onSelectService, onNavigate }) {
             <ul className="footer-contact-list">
               <li><Phone size={16} /> <a href={`tel:${siteSettings?.whatsapp || FALLBACK_WHATSAPP}`} style={{ color: 'inherit' }}>{siteSettings?.phone || FALLBACK_PHONE}</a></li>
               <li><MessageCircle size={16} /> <a href={`https://wa.me/${siteSettings?.whatsapp || FALLBACK_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>WhatsApp Support</a></li>
-              <li><Instagram size={16} /> <a href={siteSettings?.instagram || FALLBACK_INSTA} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>{siteSettings?.instagram ? '@' + siteSettings.instagram.split('/').filter(Boolean).pop() : '@night_owls_studios'}</a></li>
+              <li><Instagram size={16} /> <a href={instagramUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>{instagramHandle}</a></li>
               <li><Mail size={16} /> <a href={`mailto:${siteSettings?.contact_email || FALLBACK_EMAIL}`} style={{ color: 'inherit' }}>{siteSettings?.contact_email || FALLBACK_EMAIL}</a></li>
             </ul>
           </div>

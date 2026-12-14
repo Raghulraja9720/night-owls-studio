@@ -118,7 +118,7 @@ CREATE TABLE site_settings (
   contact_email text DEFAULT 'contact.nightowls.team@gmail.com',
   phone text DEFAULT '+91 85318 07705',
   whatsapp text DEFAULT '918531807705',
-  instagram text DEFAULT 'https://www.instagram.com/night_owls_studios/',
+  instagram text DEFAULT 'https://www.instagram.com/the_syvorah_ventures?jplx=MXU0b2hoa25vemIxaA%3D%3D&utm_source=qr',
   facebook text DEFAULT '',
   linkedin text DEFAULT '',
   seo_title text DEFAULT 'Night Owls Studio | Digital Engineering',
